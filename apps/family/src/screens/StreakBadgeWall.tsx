@@ -90,7 +90,7 @@ export function StreakBadgeWall({
               style={{ backgroundColor: badge.unlocked ? badge.accent : "#eef1ec" }}
               aria-hidden="true"
             >
-              <img className="badge-wall-art" src={badge.icon} alt="" loading="lazy" />
+              <img className="badge-wall-art" src={badge.icon} alt="" />
             </div>
             <div className="badge-wall-copy">
               <strong>{locale === "en" ? badge.titleEn : badge.titleZh}</strong>

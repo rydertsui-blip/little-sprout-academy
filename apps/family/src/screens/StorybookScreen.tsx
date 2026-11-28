@@ -345,7 +345,7 @@ export default function StorybookScreen({
                         <div className="storybook-sentence-main">
                           <Volume2 aria-hidden="true" className="sentence-audio-icon" />
                           <div>
-                            {sentence.subtext ? <small className="sentence-subtext">{sentence.subtext}</small> : null}
+                            {sentence.subtext ? <small className="sentence-subtext">{sentence.subtext.replace(/[，。！？,.;!?]\s*$/, "")}</small> : null}
                             <strong className="sentence-text">{sentence.text}</strong>
                           </div>
                         </div>

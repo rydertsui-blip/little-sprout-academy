@@ -358,7 +358,7 @@ function SpriteCanvas({ state, animate }: { state: CompanionPetState; animate: b
   useEffect(() => {
     const canvas = canvasRef.current;
     const image = getImage(src);
-    if (!canvas || (image.complete && !image.naturalWidth)) return;
+    if (!canvas) return;
     let frameRequest = 0;
     let startedAt: number | null = null;
     const reducedMotion = !animate || (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
@@ -396,10 +396,10 @@ function SpriteCanvas({ state, animate }: { state: CompanionPetState; animate: b
 
     const start = () => {
       cancelAnimationFrame(frameRequest);
-      frameRequest = requestAnimationFrame(draw);
+      draw(performance.now());
     };
     image.addEventListener("load", start, { once: true });
-    if (image.complete) start();
+    start();
 
     return () => {
       cancelAnimationFrame(frameRequest);
