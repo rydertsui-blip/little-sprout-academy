@@ -19,6 +19,7 @@ export function StreakBadgeWall({
   const badges = useMemo(() => evaluateChildBadges(child), [child]);
   const unlockedCount = badges.filter((b) => b.unlocked).length;
   const [selectedBadge, setSelectedBadge] = useState<AchievementBadgeStatus | null>(null);
+  const [showAllBadges, setShowAllBadges] = useState(false);
 
   function handleSelectBadge(badge: AchievementBadgeStatus) {
     setSelectedBadge(badge);
@@ -76,7 +77,7 @@ export function StreakBadgeWall({
       </div>
 
       <div className="badge-wall-grid" data-testid="badge-wall-grid">
-        {badges.map((badge) => (
+        {(compact && !showAllBadges ? badges.slice(0, 6) : badges).map((badge) => (
           <button
             key={badge.id}
             type="button"
@@ -107,6 +108,19 @@ export function StreakBadgeWall({
           </button>
         ))}
       </div>
+
+      {compact ? (
+        <button
+          className="badge-wall-more"
+          type="button"
+          aria-expanded={showAllBadges}
+          onClick={() => setShowAllBadges((value) => !value)}
+        >
+          {showAllBadges
+            ? (locale === "en" ? "Show fewer badges" : "收起部分勋章")
+            : (locale === "en" ? `See all ${badges.length} badges` : `查看全部 ${badges.length} 枚勋章`)}
+        </button>
+      ) : null}
 
       {selectedBadge ? (
         <div className="badge-detail-toast" data-testid="badge-detail-toast" role="status" aria-live="polite">

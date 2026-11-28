@@ -555,7 +555,13 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
           <p className="eyebrow">{categoryLabel} · 第 {(index % prompts.length) + 1} / {prompts.length} 题</p>
           {prompt.image ? <img className="speaking-image" src={`./assets/images/${prompt.image}.png`} alt="" /> : null}
           <h2>{prompt.display}</h2>
-          <p className="speaking-translation">{prompt.translation}</p>
+          {(() => {
+            const isZhPrompt = prompt.language === "zh-CN";
+            const gloss = isZhPrompt
+              ? prompt.translation.split("·").map((part) => part.trim()).filter((part) => /[\u4e00-\u9fff]/.test(part)).pop() ?? ""
+              : prompt.translation;
+            return gloss ? <p className="speaking-translation">{gloss}</p> : null;
+          })()}
 
           <div
             className={`record-orb ${state}`}

@@ -813,7 +813,7 @@ export default function App() {
               <h1>{ui.child.greeting(activeChild.name)}</h1>
               <p>{ui.child.body}</p>
             </div>
-            <button className="primary-button teacher-start" type="button" onClick={startRecommendedLearning}>{ui.child.start}<small aria-hidden="true">{homeHasSession ? ui.child.startContinue(subjectName(homeSubject, systemLocale), homeRemaining) : ui.child.startToday(subjectName(homeSubject, systemLocale), homeRemaining)}</small><ArrowRight aria-hidden="true" /></button>
+            <button className="primary-button teacher-start" type="button" onClick={startRecommendedLearning}><span className="teacher-start-copy"><strong>{ui.child.start}</strong><small aria-hidden="true">{homeHasSession ? ui.child.startContinue(subjectName(homeSubject, systemLocale), homeRemaining) : ui.child.startToday(subjectName(homeSubject, systemLocale), homeRemaining)}</small></span><ArrowRight aria-hidden="true" /></button>
           </section>
           <div className="island-trail" aria-hidden="true" data-testid="island-trail">
             <span className="island-trail-label">{ui.child.todayTrail}</span>
@@ -958,7 +958,7 @@ export default function App() {
               locale={systemLocale}
             />
           ) : null}
-          <StreakBadgeWall child={activeChild} locale={systemLocale} />
+          <StreakBadgeWall child={activeChild} locale={systemLocale} compact />
         </main>
       ) : null}
     </div>
