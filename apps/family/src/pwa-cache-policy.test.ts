@@ -27,4 +27,11 @@ describe("PWA audio cache policy", () => {
     expect(audio).toContain("warmAudioCache");
     expect(audio).toContain('{ cache: "force-cache" }');
   });
+
+  it("warms bulky media after install through a message instead of blocking activation", () => {
+    expect(sw).toContain('event.data.type === "CACHE_MEDIA"');
+    expect(sw).toContain("async function warmMediaAssets()");
+    const installBlock = sw.slice(sw.indexOf('addEventListener("install"'), sw.indexOf('addEventListener("activate"'));
+    expect(installBlock).not.toContain("warmMediaAssets()");
+  });
 });

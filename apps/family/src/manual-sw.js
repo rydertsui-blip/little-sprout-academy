@@ -58,6 +58,30 @@ async function cacheBatch(cache, paths, concurrency = 8) {
   await Promise.all(workers);
 }
 
+// 图片、伙伴、汉字演示等大体量素材放到后台预热（App 启动后发消息触发），
+// 避免首次安装就串行下载 8MB 多导致 Service Worker 几十秒才接管页面。
+async function warmMediaAssets() {
+  const cache = await caches.open(CACHE_NAME);
+  const manifestResponse = await fetch("./precache-manifest.json", { cache: "reload" });
+  if (!manifestResponse.ok) throw new Error(`precache manifest failed: ${manifestResponse.status}`);
+  const manifest = await manifestResponse.json();
+  const assetPaths = ["images", "companions", "hanzi"]
+    .flatMap((key) => Array.isArray(manifest[key]) ? manifest[key] : [])
+    .filter((path) => typeof path === "string" && path.startsWith("./"));
+  if (assetPaths.length === 0) return;
+  const missing = [];
+  for (const path of assetPaths) {
+    if (!(await cache.match(path))) missing.push(path);
+  }
+  await cacheBatch(cache, missing);
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "CACHE_MEDIA") {
+    event.waitUntil(warmMediaAssets().catch(() => undefined));
+  }
+});
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -71,16 +95,6 @@ self.addEventListener("install", (event) => {
       .map((match) => match[1])
       .filter((path) => path.includes("assets/"));
     await cacheBatch(cache, linkedAssets);
-    const manifestResponse = await fetch("./precache-manifest.json", { cache: "reload" });
-    if (!manifestResponse.ok) throw new Error(`precache manifest failed: ${manifestResponse.status}`);
-    const manifest = await manifestResponse.json();
-    // Audio is cached on first playback by the fetch handler below. Keep the
-    // install fast and avoid downloading 100+ MB before the child starts.
-    const assetPaths = ["images", "companions", "hanzi"]
-      .flatMap((key) => Array.isArray(manifest[key]) ? manifest[key] : [])
-      .filter((path) => typeof path === "string" && path.startsWith("./"));
-    if (assetPaths.length === 0) throw new Error("precache manifest has no media assets");
-    await cacheBatch(cache, assetPaths);
     const cssAssets = linkedAssets.filter((path) => path.endsWith(".css"));
     const fontUrls = [];
     for (const cssPath of cssAssets) {
