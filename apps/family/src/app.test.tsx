@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import App from "./App";
+import App, { QuizScreen } from "./App";
 import { QUESTIONS, SKILLS } from "./content/catalog";
 import { AUDIO_ASSETS } from "./content/audioAssets";
 import { hashPin } from "./lib/pin";
@@ -353,7 +353,6 @@ describe("family learning app", () => {
 
     expect(screen.getByText(/First time/)).toBeInTheDocument();
     expect(screen.getByText(/Sprout explains/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Tens and ones/).length).toBeGreaterThanOrEqual(1);
     await answerCurrentQuestion();
     const saved = await savedHousehold();
     const attempt = saved.children[0]?.activeSessions?.math?.attempts.at(-1);
@@ -824,6 +823,9 @@ describe("family learning app", () => {
     fireEvent.click(screen.getByRole("button", { name: /小音/ }));
     fireEvent.click(screen.getByRole("button", { name: "英语" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
+  });
+
+  it("renders the English listening question as audio plus picture choices", () => {
     const listeningQuestions = QUESTIONS.filter((question) => question.skillId === "english-listening" && question.kind === "choice" && question.audioOnly);
     expect(listeningQuestions).toHaveLength(19);
     const listeningQuestion = listeningQuestions[0];
@@ -832,8 +834,11 @@ describe("family learning app", () => {
     expect(listeningQuestion.options).toHaveLength(3);
     expect(Object.keys(listeningQuestion.optionImages ?? {})).toHaveLength(3);
     expect(AUDIO_ASSETS[listeningQuestion.audioText!]).toBeTruthy();
+    const { container } = render(
+      <QuizScreen question={listeningQuestion} feedback={null} onAnswer={async () => true} onNext={() => {}} isNewSkill={false} />
+    );
     expect(screen.getByRole("button", { name: "Hear the sound" })).toBeInTheDocument();
-    const optionButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".answer-option.image-answer"));
+    const optionButtons = Array.from(container.querySelectorAll<HTMLButtonElement>(".answer-option.image-answer"));
     expect(optionButtons).toHaveLength(3);
     for (const button of optionButtons) {
       const src = button.querySelector("img")?.getAttribute("src") ?? "";

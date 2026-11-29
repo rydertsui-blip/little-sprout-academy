@@ -178,6 +178,51 @@ describe("household storage", () => {
     expect(result.household.children[0].evidence["math-count-100"].diversity).toEqual(evidence.diversity);
   });
 
+  it("keeps speaking, per-character handwriting and error patterns across a storage reload", () => {
+    const child = createChildProfile("小笔", "star", new Date("2026-11-20T00:00:00Z"));
+    child.speaking = {
+      "zh-ren": {
+        promptId: "zh-ren",
+        language: "zh-CN",
+        category: "word",
+        attempts: 3,
+        greatCount: 2,
+        lastGrade: "great",
+        firstPracticedAt: "2026-11-20T10:00:00.000Z",
+        lastPracticedAt: "2026-11-21T10:00:00.000Z",
+        stage: 2,
+        dueAt: "2026-11-24T10:00:00.000Z"
+      }
+    };
+    child.handwriting["口"] = {
+      character: "口",
+      lastCompletedAt: "2026-11-20T10:00:00.000Z",
+      bestMistakes: 2,
+      attempts: 1,
+      cleanRuns: 0,
+      stage: 0,
+      dueAt: "2026-11-21T10:00:00.000Z"
+    };
+    child.errorPatterns = { "math-add-sub-100": { "place-value": 3, regroup: 1 } };
+    saveHousehold({
+      version: 4,
+      uiLocale: "zh",
+      householdName: "测试家庭",
+      parentName: "妈妈",
+      pinHash: "hash",
+      pinSalt: "salt",
+      createdAt: "2026-11-20T00:00:00.000Z",
+      children: [child]
+    });
+    const result = readHousehold();
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    const stored = result.household.children[0];
+    expect(stored.speaking?.["zh-ren"]?.stage).toBe(2);
+    expect(stored.handwriting["口"]).toMatchObject({ cleanRuns: 0, stage: 0, dueAt: "2026-11-21T10:00:00.000Z" });
+    expect(stored.errorPatterns?.["math-add-sub-100"]).toEqual({ "place-value": 3, regroup: 1 });
+  });
+
   it("keeps a narrowed enabled-skill scope for current household data", () => {
     const child = createChildProfile("小范围", "star", new Date("2026-11-20T00:00:00Z"));
     const p1Skills = SKILLS.filter((skill) => skill.gradeBand !== "P2").map((skill) => skill.id);

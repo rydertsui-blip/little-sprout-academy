@@ -95,8 +95,25 @@ const handwritingRecordSchema = z.object({
   character: z.string(),
   lastCompletedAt: z.string(),
   bestMistakes: z.number().int().nonnegative(),
-  attempts: z.number().int().positive()
+  attempts: z.number().int().positive(),
+  cleanRuns: z.number().int().nonnegative().optional(),
+  stage: z.number().int().nonnegative().optional(),
+  dueAt: z.string().optional()
 });
+
+const speakingRecordSchema = z.object({
+  promptId: z.string(),
+  language: z.enum(["zh-CN", "en-US"]),
+  category: z.enum(["word", "organize", "read-aloud", "speaking-purpose"]),
+  attempts: z.number().int().nonnegative(),
+  greatCount: z.number().int().nonnegative(),
+  lastGrade: z.enum(["great", "retry"]),
+  lastPracticedAt: z.string(),
+  firstPracticedAt: z.string(),
+  stage: z.number().int().nonnegative(),
+  dueAt: z.string()
+});
+
 const rewardStateSchema = z.object({
   lifetimeStars: z.number().int().nonnegative(),
   awardedEventKeys: z.array(z.string()),
@@ -122,6 +139,8 @@ const childSchema = z.object({
   sessions: z.array(sessionSchema),
   activeSessions: z.record(z.string(), sessionSchema),
   handwriting: z.record(z.string(), handwritingRecordSchema).default({}),
+  speaking: z.record(z.string(), speakingRecordSchema).optional(),
+  errorPatterns: z.record(z.string(), z.record(z.string(), z.number().int().nonnegative())).optional(),
   rewards: rewardStateSchema.default(createRewardState()),
   settings: z.object({
     sessionLength: z.number().int().positive(),

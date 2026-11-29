@@ -40,7 +40,13 @@ function latestSubjectSkillId(child: ChildProfile, subject: Subject): string | n
 function currentSkillFor(child: ChildProfile, subject: Subject, now: Date) {
   const subjectSkills = SKILLS.filter((skill) => skill.subject === subject && child.settings.enabledSkills.includes(skill.id));
   if (subjectSkills.length === 0) return null;
-  const recommended = recommendedNextSkills(child, subject, now)[0]?.skill;
+  // "当前学习"要往前推，而不是被每天的复习任务占满：
+  // 先排还没学过的新知识点，其次是需要再练的，最后才轮到复习。
+  const recommendations = recommendedNextSkills(child, subject, now);
+  const recommended = (recommendations.find((item) => item.reason === "new-skill")
+    ?? recommendations.find((item) => item.reason === "weak-skill")
+    ?? recommendations.find((item) => item.reason === "prerequisite-gap")
+    ?? recommendations[0])?.skill;
   if (recommended) return recommended;
   const latestId = latestSubjectSkillId(child, subject);
   return subjectSkills.find((skill) => skill.id === latestId)

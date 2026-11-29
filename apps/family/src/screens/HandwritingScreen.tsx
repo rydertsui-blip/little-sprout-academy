@@ -684,7 +684,8 @@ export function InlineHandwritingModal({
       setStage("demonstrating");
       await wait(350);
       if (cancelled) return;
-      await writer.animateCharacter();
+      // 与写字页同一处理：动画卡住时最多等 6 秒，别让孩子干等
+      await Promise.race([writer.animateCharacter(), wait(6000)]);
       if (cancelled) return;
       setStage("writing");
       playOrSpeak(VOICE_LINES.traceNow, "zh-CN");
