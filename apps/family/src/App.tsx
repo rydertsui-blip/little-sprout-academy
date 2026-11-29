@@ -861,7 +861,7 @@ export default function App() {
                     locale={systemLocale}
                   />
                 </div>
-                <div className="subject-status"><Star aria-hidden="true" /><span>{activeChild.activeSessions[card.subject] ? ui.child.continueSubject : activeChild.diagnostics[card.subject] ? ui.child.practiceSubject : ui.child.beginSubject}</span><ChevronRight aria-hidden="true" /></div>
+                <div className="subject-status"><Star aria-hidden="true" /><span>{progress.todayCompleted ? ui.child.practiseAgain : activeChild.activeSessions[card.subject] ? ui.child.continueSubject : activeChild.diagnostics[card.subject] ? ui.child.practiceSubject : ui.child.beginSubject}</span><ChevronRight aria-hidden="true" /></div>
               </button>
               );
             })}
@@ -914,7 +914,7 @@ export default function App() {
                 </div>
                 <div className="studio-hub-copy">
                   <span className="studio-hub-pill"><Gamepad2 aria-hidden="true" /> {systemLocale === "en" ? "Sprout Arcade" : "小芽游乐园"}</span>
-                  <strong>{systemLocale === "en" ? "4 Mini-Games · Memory, Sorting, Monster & Story Quest" : "四大闯关小游戏 · 翻牌、投篮、喂怪兽与绘本闯关"}</strong>
+                  <strong>{systemLocale === "en" ? "4 Mini-Games · Memory, Sorting, Quick maths & Thinking" : "四大闯关小游戏 · 翻牌、投篮、喂怪兽与绘本闯关"}</strong>
                   <small>{systemLocale === "en" ? "Play interactive games and earn bonus growth stars!" : "边玩边学奥数思维、成语字谜、自然科普与速算，通关赢成长星！"}</small>
                 </div>
               </button>

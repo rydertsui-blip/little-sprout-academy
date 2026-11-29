@@ -214,7 +214,7 @@ export default function StorybookScreen({
         <div className="header-tools">
           <div className="header-badge" data-testid="storybook-star-badge">
             <Star aria-hidden="true" />
-            <span>{en ? `${child.rewards.lifetimeStars} Stars` : `${child.rewards.lifetimeStars} 颗成长星`}</span>
+            <span>{en ? `${child.rewards.lifetimeStars} growth stars` : `${child.rewards.lifetimeStars} 颗成长星`}</span>
           </div>
           <button className="icon-button" type="button" onClick={() => void onLock()} aria-label={en ? "Lock" : "锁定"}>
             <Lock aria-hidden="true" />
@@ -296,7 +296,7 @@ export default function StorybookScreen({
                     <strong>{book.title}</strong>
                     <span className="storybook-open-cta">
                       <BookOpen aria-hidden="true" />
-                      {isDone ? (en ? `Read again (${book.pages.length} pages)` : `再读一遍（共 ${book.pages.length} 页）`) : (en ? `Read ${book.pages.length} Pages` : `翻开阅读（共 ${book.pages.length} 页）`)}
+                      {isDone ? (en ? `Read again · ${book.pages.length} pages` : `再读一遍（共 ${book.pages.length} 页）`) : (en ? `Read · ${book.pages.length} pages` : `翻开阅读（共 ${book.pages.length} 页）`)}
                     </span>
                   </div>
                 </button>

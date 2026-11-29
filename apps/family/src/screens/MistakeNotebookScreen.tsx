@@ -21,10 +21,11 @@ interface MistakeNotebookScreenProps {
 type SubjectFilter = "ALL" | Subject;
 type WorksheetKind = "mandarin-grid" | "english-lines" | "math-drill";
 
-function formatQuestionAnswer(question: Question): string {
+function formatQuestionAnswer(question: Question, locale: Locale = "zh"): string {
+  const joiner = locale === "en" ? "; " : "；";
   if (question.kind === "choice") return question.correctAnswer;
   if (question.kind === "order") return question.correctOrder.join(question.separator ?? " ");
-  return question.pairs.map((pair) => `${pair.left} → ${pair.right}`).join("；");
+  return question.pairs.map((pair) => `${pair.left} → ${pair.right}`).join(joiner);
 }
 
 export default function MistakeNotebookScreen({
@@ -313,14 +314,14 @@ export default function MistakeNotebookScreen({
                         <small>
                           {wrongCount > 0 ? (en ? `${wrongCount} wrong` : `答错 ${wrongCount} 次`) : ""}
                           {wrongCount > 0 && hintCount > 0 ? " · " : ""}
-                          {hintCount > 0 ? (en ? `${hintCount} hints` : `看提示 ${hintCount} 次`) : ""}
+                          {hintCount > 0 ? (en ? `${hintCount} hint${hintCount === 1 ? "" : "s"}` : `看提示 ${hintCount} 次`) : ""}
                           {resolved ? (en ? " · mastered" : " · 已攻克") : (en ? " · to master" : " · 待攻克")}
                         </small>
                       </div>
                       <h3>{question.prompt}</h3>
                       <p className="mistake-item-answer">
                         <strong>{en ? "Answer: " : "正确答案："}</strong>
-                        {formatQuestionAnswer(question)}
+                        {formatQuestionAnswer(question, locale)}
                       </p>
                       <p className="mistake-item-explanation">
                         <strong>{en ? "Teacher's explanation: " : "小芽老师解析："}</strong>
@@ -371,7 +372,7 @@ export default function MistakeNotebookScreen({
                     <h3>{question.prompt}</h3>
                     <p className="mistake-item-answer">
                       <strong>{en ? "Reference answer: " : "参考答案："}</strong>
-                      {formatQuestionAnswer(question)}
+                      {formatQuestionAnswer(question, locale)}
                     </p>
                     <p className="mistake-item-explanation">
                       <strong>{en ? "Teacher's explanation: " : "小芽老师解析："}</strong>
@@ -496,7 +497,7 @@ export default function MistakeNotebookScreen({
                         : (en ? "Math fluency & thinking drill" : "数学口算与奥数思维巩固练习卷")}
                   </h2>
                   <p>
-                    {en ? <>Name: <strong>{child.name}</strong> | Level: <strong>{worksheetLevel === "ALL" ? child.gradeLevel : worksheetLevel}</strong> | Date: ____ / ____ / ____ | Parent stars: ☆☆☆☆☆</> : <>姓名：<strong>{child.name}</strong>　｜　年级：<strong>{worksheetLevel === "ALL" ? child.gradeLevel : worksheetLevel}</strong>　｜　日期：____年____月____日　｜　家长奖励星：☆☆☆☆☆</>}
+                    {en ? <>Name: <strong>{child.name}</strong> | Level: <strong>{worksheetLevel === "ALL" ? child.gradeLevel : worksheetLevel}</strong> | Date: ____ / ____ / ____ | Reward stars: ☆☆☆☆☆</> : <>姓名：<strong>{child.name}</strong>　｜　年级：<strong>{worksheetLevel === "ALL" ? child.gradeLevel : worksheetLevel}</strong>　｜　日期：____年____月____日　｜　家长奖励星：☆☆☆☆☆</>}
                   </p>
                 </div>
               </header>
@@ -573,7 +574,7 @@ export default function MistakeNotebookScreen({
                   {showAnswerKey ? (
                     <footer className="a4-answer-key">
                       <strong>{en ? "Parent answer key: " : "家长核对参考答案："}</strong>
-                      {printableMathQuestions.map((q, idx) => `${idx + 1}. ${formatQuestionAnswer(q)}`).join("　｜　")}
+                      {printableMathQuestions.map((q, idx) => `${idx + 1}. ${formatQuestionAnswer(q, locale)}`).join("　｜　")}
                     </footer>
                   ) : null}
                 </div>

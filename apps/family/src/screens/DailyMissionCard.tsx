@@ -27,7 +27,7 @@ export function DailyMissionCard({ progress, hasDiagnostic, hasActiveSession, re
   return (
     <div className="daily-mission-card">
       <strong>{route}</strong>
-      {hasDiagnostic ? <span>{copy.dailyCurrent(currentTitle)}</span> : null}
+      {hasDiagnostic && !progress.todayCompleted ? <span>{copy.dailyCurrent(currentTitle)}</span> : null}
     </div>
   );
 }

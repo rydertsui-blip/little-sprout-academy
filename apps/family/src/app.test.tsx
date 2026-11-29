@@ -832,7 +832,7 @@ describe("family learning app", () => {
     expect(listeningQuestion.options).toHaveLength(3);
     expect(Object.keys(listeningQuestion.optionImages ?? {})).toHaveLength(3);
     expect(AUDIO_ASSETS[listeningQuestion.audioText!]).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hear the sound" })).toBeInTheDocument();
     const optionButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".answer-option.image-answer"));
     expect(optionButtons).toHaveLength(3);
     for (const button of optionButtons) {
