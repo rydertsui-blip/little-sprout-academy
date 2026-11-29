@@ -796,7 +796,7 @@ input { min-height: 52px; padding: 10px 14px; border: var(--border); border-radi
 
 .speaking-screen { display: grid; gap: 16px; }
 .speaking-decks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.speaking-deck { min-height: 54px; padding: 8px 12px; border: var(--border); border-radius: var(--radius-sm); background: var(--paper-bright); font-size: 16px; font-weight: 900; box-shadow: var(--shadow-sm); }
+.speaking-deck { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 8px 12px; border: var(--border); border-radius: var(--radius-sm); background: var(--paper-bright); font-size: 16px; font-weight: 900; box-shadow: var(--shadow-sm); }
 .speaking-deck.is-auto { grid-column: 1 / -1; justify-self: start; min-width: 260px; }
 .handwriting-mode-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .worksheet-kind-tabs { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -2152,6 +2152,11 @@ input { min-height: 52px; padding: 10px 14px; border: var(--border); border-radi
   border-top: 1.5px dashed #17324d;
   font-size: 12px;
   color: #5e7080;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
 }
 
 @media print {
