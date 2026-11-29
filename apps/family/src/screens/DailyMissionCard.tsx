@@ -14,12 +14,12 @@ export function DailyMissionCard({ progress, hasDiagnostic, hasActiveSession, re
   const copy = uiCopyFor(locale).child;
   const currentSkill = SKILLS.find((skill) => skill.id === progress.currentSkillId);
   const currentTitle = currentSkill ? (locale === "en" ? currentSkill.title : currentSkill.shortTitle) : progress.currentSkillTitle;
-  const route = !hasDiagnostic
-    ? copy.dailyStart
-    : progress.todayCompleted
-      ? copy.dailyCompleted
-      : hasActiveSession
-        ? copy.dailyContinue
+  const route = progress.todayCompleted
+    ? copy.dailyCompleted
+    : hasActiveSession
+      ? copy.dailyContinue
+      : !hasDiagnostic
+        ? copy.dailyStart
         : reviewCount > 0
           ? copy.dailyReviewPlan(reviewCount)
           : copy.dailyWarmupPlan;
