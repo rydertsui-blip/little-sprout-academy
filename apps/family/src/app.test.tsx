@@ -252,19 +252,19 @@ describe("family learning app", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Mathematics" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: /Mathematics starting check/ })).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Hint" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hint" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "提示" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Exit" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Chinese" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: /华文起点小试/ })).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "提示" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "提示" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hint" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "退出" }));
     fireEvent.click(screen.getByRole("button", { name: "English" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: /English starting check/ })).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Hint" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hint" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "提示" })).not.toBeInTheDocument();
 
     const saved = await savedHousehold();
@@ -288,8 +288,7 @@ describe("family learning app", () => {
     expect(question.kind).toBe("choice");
     if (question.kind !== "choice") return;
 
-    fireEvent.click(screen.getByRole("button", { name: "Hint" }));
-    expect(screen.getByText("Sprout's hint")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hint" })).not.toBeInTheDocument();
     const wrong = question.options.find((option) => option !== question.correctAnswer)!;
     fireEvent.click(screen.getByRole("button", { name: wrong }));
     await waitFor(() => expect(screen.getByTestId("retry-feedback")).toBeInTheDocument());

@@ -1136,6 +1136,7 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
   const retryRef = useRef<HTMLDivElement | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
   const [hintUsed, setHintUsed] = useState(false);
+  const [stuck, setStuck] = useState(false);
   const [pendingWrong, setPendingWrong] = useState<string | null>(null);
   const [showInlineTrace, setShowInlineTrace] = useState(false);
   const [audioStatus, setAudioStatus] = useState<{ id: string; status: "playing" | "error" } | null>(null);
@@ -1150,10 +1151,18 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
   useEffect(() => {
     setHintOpen(false);
     setHintUsed(false);
+    setStuck(false);
     setPendingWrong(null);
     setShowInlineTrace(false);
     setAudioStatus(null);
   }, [question.id]);
+
+  // Hints only surface when the child is actually stuck: after a wrong try, or 25s without an answer.
+  useEffect(() => {
+    if (feedback || pendingWrong || hintOpen) return;
+    const timer = window.setTimeout(() => setStuck(true), 25000);
+    return () => window.clearTimeout(timer);
+  }, [question.id, feedback, pendingWrong, hintOpen]);
 
   useEffect(() => {
     setAudioStatus(null);
@@ -1260,6 +1269,7 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
   const teachAudioStatus = audioStateFor("teach");
   const hintAudioStatus = audioStateFor("hint");
   const feedbackAudioStatus = audioStateFor("feedback");
+  const hintAvailable = hintOpen || Boolean(pendingWrong) || stuck;
   const hintActive = hintOpen || Boolean(pendingWrong);
   return (
     <main className={`quiz-layout quiz-${question.subject}${question.passage ? " quiz-reading" : ""}${matchQuestion ? " quiz-match" : ""}${feedback ? " is-feedback" : ""}`} lang={contentLanguage}>
@@ -1287,10 +1297,12 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
         {question.subject === "mandarin" ? <PinyinTool question={question} hintActive={hintActive} /> : null}
       </section>
       <section className="answer-panel">
-        <div className="quiz-tools">
-          <button className="hint-button" type="button" onClick={showHint} disabled={Boolean(feedback)} aria-expanded={hintOpen}><Lightbulb aria-hidden="true" />{copy.session.hint}</button>
-          <small>{copy.session.hintPrompt}</small>
-        </div>
+        {hintAvailable ? (
+          <div className="quiz-tools">
+            <button className="hint-button" type="button" onClick={showHint} disabled={Boolean(feedback)} aria-expanded={hintOpen}><Lightbulb aria-hidden="true" />{copy.session.hint}</button>
+            <small>{copy.session.hintPrompt}</small>
+          </div>
+        ) : null}
         {hintOpen ? (
           <div className="hint-card" aria-live="polite">
             <div><Lightbulb aria-hidden="true" /><strong>{copy.session.hintTitle}</strong><button className={`icon-button hint-audio ${hintAudioStatus ? `is-${hintAudioStatus}` : ""}`} type="button" aria-label={hintAudioStatus === "playing" ? copy.session.audioPlaying : hintAudioStatus === "error" ? copy.session.audioError : copy.session.listenHint} onClick={() => playQuizAudio("hint", hint, language)}><Volume2 aria-hidden="true" /></button></div>

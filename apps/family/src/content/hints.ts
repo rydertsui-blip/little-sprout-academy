@@ -528,11 +528,244 @@ const MATCH_HINT_EN = "Match the pair you are most sure of first: tap a card on 
 const ORDER_HINT_EN = "Tap the word blocks in order to fill the top slots. Tap any placed block to send it back.";
 const FALLBACK_HINT_EN = "Listen to the question, use the visual tool on the left, and rule out choices that do not fit.";
 
+function quoteFocus(text: string): string | null {
+  const match = text.match(/[“「"]([^”」"]{1,6})[”」"]/);
+  return match ? match[1] : null;
+}
+
+function arithmeticHint(prompt: string, zh: boolean): string | null {
+  const match = prompt.match(/(\d+)\s*([+\u2212\-×x*÷/])\s*(\d+)\s*=/);
+  if (!match) return null;
+  const left = Number(match[1]);
+  const right = Number(match[3]);
+  const op = match[2];
+  const tens = (n: number) => Math.floor(n / 10) * 10;
+  const ones = (n: number) => n % 10;
+  if (op === "+" || op === "−" || op === "-") {
+    const sign = op === "+" ? "+" : "−";
+    if (left >= 10 && right >= 10) {
+      return zh
+        ? `先算十位：${tens(left)} ${sign} ${tens(right)}；再算个位：${ones(left)} ${sign} ${ones(right)}；最后把两个得数合起来。`
+        : `Tens first: ${tens(left)} ${sign} ${tens(right)}. Then ones: ${ones(left)} ${sign} ${ones(right)}. Then add both parts.`;
+    }
+    return zh
+      ? op === "+"
+        ? `先数到 ${left}，再往后一个一个数 ${right} 步。`
+        : `从 ${left} 开始，往前一个一个退 ${right} 步。`
+      : op === "+"
+        ? `Count to ${left}, then count on ${right} more, one at a time.`
+        : `Start at ${left}, then count back ${right} steps, one at a time.`;
+  }
+  if (op === "×" || op === "x" || op === "*") {
+    return zh
+      ? `${right} 组，每组 ${left} 个：先看一组是多少，再一组一组加上去。`
+      : `${right} equal groups of ${left}: see one group first, then add group by group.`;
+  }
+  if (op === "÷" || op === "/") {
+    return zh
+      ? `把 ${left} 个平均分进 ${right} 个篮子，一个一个分，分完数每个篮子几个。`
+      : `Share ${left} equally into ${right} groups, one at a time, then count each group.`;
+  }
+  return null;
+}
+
+function wordArithmeticHint(prompt: string, zh: boolean): string | null {
+  const blank = prompt.match(/(\d+)\s*\+\s*_+/);
+  if (blank) {
+    const total = Number((prompt.match(/makes?\s*(\d+)/) ?? [])[1]);
+    if (Number.isFinite(total)) {
+      return zh
+        ? `先想总数 ${total}，再从 ${total} 里拿走 ${blank[1]}，剩下的就是空格里的数。`
+        : `Start from ${total}, take away ${blank[1]}, and the rest is the missing number.`;
+    }
+  }
+  if (!/[Aa] number bond has|added to|are added|taken away|sells?|gets? \d+ more|get off|remain|altogether|in all|total\b|difference/.test(prompt)) return null;
+  const numbers = [...new Set((prompt.match(/\d+/g) ?? []).map(Number))].slice(0, 2);
+  if (numbers.length < 2) return null;
+  const [a, b] = numbers;
+  const minus = /taken away|sells?|get off|remain|difference|fewer|less/.test(prompt);
+  const tens = (n: number) => Math.floor(n / 10) * 10;
+  const ones = (n: number) => n % 10;
+  const sign = minus ? "−" : "+";
+  if (zh) {
+    return `先把题里的 ${a} 和 ${b} 分十位和个位：${tens(a)} ${sign} ${tens(b)}，再算 ${ones(a)} ${sign} ${ones(b)}。`;
+  }
+  return `Split ${a} and ${b}: tens first (${tens(a)} ${sign} ${tens(b)}), then ones (${ones(a)} ${sign} ${ones(b)}).`;
+}
+
+function compareHint(prompt: string, zh: boolean): string | null {
+  const pair = prompt.match(/(\d+)\s*or\s*(\d+)/);
+  if (!pair) return null;
+  const a = Number(pair[1]);
+  const b = Number(pair[2]);
+  const longer = String(Math.max(a, b)).length > String(Math.min(a, b)).length;
+  if (zh) {
+    return longer
+      ? `${a} 和 ${b} 位数不一样：位数多的那个更大，先数一数谁位数多。`
+      : `${a} 和 ${b} 位数一样：从左边的十位比起，十位大的就大。`;
+  }
+  return longer
+    ? `${a} and ${b} have different lengths: the number with more digits is greater.`
+    : `${a} and ${b} have the same length: compare the tens digit first.`;
+}
+
+function neighboursHint(prompt: string, zh: boolean): string | null {
+  const after = prompt.match(/comes?\s+(after|before)\s+(\d+)|(\d+)\s+comes?\s+(after|before)/i);
+  if (after) {
+    const dir = (after[1] ?? after[4])?.toLowerCase();
+    const base = Number(after[2] ?? after[3]);
+    if (dir === "after") {
+      return zh ? `从 ${base} 往后数 1 个，就是答案。` : `Count on one more from ${base}.`;
+    }
+    return zh ? `从 ${base} 往前退 1 个，就是答案。` : `Count back one from ${base}.`;
+  }
+  const moreLess = prompt.match(/(\d+)\s+(more|less)\s+than\s+(\d+)/i);
+  if (moreLess) {
+    const step = Number(moreLess[1]);
+    const more = moreLess[2].toLowerCase() === "more";
+    const base = Number(moreLess[3]);
+    return zh
+      ? more ? `从 ${base} 往后数 ${step} 步。` : `从 ${base} 往前退 ${step} 步。`
+      : more ? `Count on ${step} from ${base}.` : `Count back ${step} from ${base}.`;
+  }
+  const zhOrder = prompt.match(/比\s*(\d+)\s*(多|少)\s*(\d+)/);
+  if (zhOrder) {
+    return zhOrder[2] === "多"
+      ? `从 ${zhOrder[1]} 往后数 ${zhOrder[3]} 步。`
+      : `从 ${zhOrder[1]} 往前退 ${zhOrder[3]} 步。`;
+  }
+  return null;
+}
+
+function placeValueHint(prompt: string, zh: boolean): string | null {
+  const tens = prompt.match(/how many tens are in\s*(\d+)/i);
+  if (tens) {
+    const n = Number(tens[1]);
+    return zh
+      ? `把 ${n} 拆成十位和个位：左边那位是几个十，右边那位是几个一。`
+      : `Split ${n} into tens and ones: the left digit counts tens, the right digit counts ones.`;
+  }
+  const ones = prompt.match(/how many ones are in\s*(\d+)/i);
+  if (ones) {
+    const n = Number(ones[1]);
+    return zh
+      ? `把 ${n} 拆开：右边那位就是个位，有几就是几个一。`
+      : `Split ${n}: the right-hand digit shows the ones.`;
+  }
+  return null;
+}
+
+function countingHint(question: Question, zh: boolean): string | null {
+  const dots = (question.prompt.match(/[●]/g) ?? []).length;
+  const stars = (question.prompt.match(/[★☆]/g) ?? []).length;
+  if (dots + stars < 3) return null;
+  return zh
+    ? "用手指指着图里的点，从左到右点一个数一个，数完再选。"
+    : "Point at each dot left to right and count out loud, then choose.";
+}
+
+const READING_FOCUS: Array<{ test: RegExp; zh: string; en: string }> = [
+  { test: /colour|color|颜色/i, zh: "题干问颜色：回短文里找颜色词。", en: "The question asks about colour: find the colour word in the passage." },
+  { test: /^where|哪里|哪儿|在什么地方/i, zh: "题干问地点：回短文里找 in、on、under 这些位置词。", en: "The question asks where: look for in / on / under in the passage." },
+  { test: /^who|谁/i, zh: "题干问人物：回短文里找是谁做了这件事。", en: "The question asks who: find the person or animal doing it." },
+  { test: /how many|几个|多少/i, zh: "题干问数量：回短文里找数字或数量词。", en: "The question asks how many: find the number words in the passage." },
+  { test: /^why|为什么/i, zh: "题干问原因：找 because 或者事情发生的原因。", en: "The question asks why: look for the reason or 'because'." },
+  { test: /^when|什么时候|几点/i, zh: "题干问时间：回短文里找时间词。", en: "The question asks when: find the time words." },
+  { test: /^what is|^what does|^what are|做什么|在干什么|是什么/i, zh: "题干问在做什么：回短文里找那个动作词。", en: "The question asks what is happening: find the action word." },
+  { test: /feel|心情|感觉|情绪/i, zh: "题干问心情：回短文里找 happy、sad、scared 这类词。", en: "The question asks feelings: look for happy, sad, scared or similar words." },
+  { test: /next|happens? first|接下来|下一次|最可能|先做哪/i, zh: "题干问接下来：先读最后一句，再想事情会怎么继续。", en: "The question asks what happens next: read the last sentence, then think how it continues." },
+  { test: /道理|告诉我们什么|学到什么|学到了什么|品质|赞扬|lesson|moral/i, zh: "题干问道理：想想故事里的好行为，选最像道理的那一句。", en: "The question asks the lesson: think about the good action in the story." },
+  { test: /困难|怎么做的|遇到了|why|为什么/i, zh: "题干问发生了什么：回短文找那个人遇到的事和做法。", en: "The question asks what happened: find what the character met and did." }
+];
+
+/** The person or thing the question is about, so the hint can point at that line only. */
+function readingSubject(prompt: string, zh: boolean): string | null {
+  if (zh) {
+    const match = prompt.match(/^([\u4e00-\u9fff]{2,4}?)(?=为什么|怎么样|怎么|要|想|爱|在|有|是|会|能|喜欢|做|吃|带|遇到|看到|躲|发愁|哭|笑)/);
+    if (match) return match[1];
+    return null;
+  }
+  const proper = prompt.match(/\b(?!What|Where|Who|Why|When|How|Which|Whose)([A-Z][a-z]{2,})\b/);
+  if (proper) return proper[1];
+  const thing = prompt.match(/\bthe\s+([a-z]{2,}(?:\s+[a-z]{2,})?)\b/i);
+  return thing ? `the ${thing[1]}` : null;
+}
+
+function readingFocusHint(question: Question, zh: boolean): string | null {
+  if (!question.passage) return null;
+  const subject = readingSubject(question.prompt, zh);
+  const pointer = subject
+    ? zh ? `先找到「${subject}」那一句。` : `Find the sentence about ${subject} first.`
+    : "";
+  for (const rule of READING_FOCUS) {
+    if (rule.test.test(question.prompt)) return `${zh ? rule.zh : rule.en}${pointer ? (zh ? pointer : ` ${pointer}`) : ""}`;
+  }
+  return zh
+    ? `先读一遍短文，${pointer || "再把题干里的人或物圈出来，回短文找同一句。"}`
+    : `Read the passage once.${pointer ? ` ${pointer}` : " Circle the person or thing the question asks about."}`;
+}
+
+function pinyinFocusHint(question: Question, zh: boolean): string | null {
+  const focus = quoteFocus(question.prompt);
+  if (!focus) return null;
+  if (/声母/.test(question.prompt)) {
+    return zh ? `把「${focus}」慢慢拉长读，听清最开头的口型，再和选项比一比。` : null;
+  }
+  if (/韵母/.test(question.prompt)) {
+    return zh ? `把「${focus}」的尾音拖长，听听最后收在哪个音上。` : null;
+  }
+  if (/声调|第几声/.test(question.prompt)) {
+    return zh ? `把「${focus}」按四个声调各读一遍，看哪个读起来和平时说的一样。` : null;
+  }
+  if (/偏旁|部首/.test(question.prompt)) {
+    return zh ? `看「${focus}」的偏旁：想一想它和什么有关（水、木、人、口、心）。` : null;
+  }
+  return null;
+}
+
+function spellingHint(question: Question, zh: boolean): string | null {
+  if (!/listen and tap|listen and choose|听一听|听录音/i.test(question.prompt)) return null;
+  if (question.kind !== "choice" || question.options.length < 2) return null;
+  // Only English words can be compared letter by letter; Chinese options use the pinyin hints instead.
+  const wordOptions = question.options.filter((opt) => /[a-zA-Z]{2,}/.test(opt));
+  if (wordOptions.length < 2) return null;
+  const heads = wordOptions.map((opt) => opt.replace(/[^a-zA-Z]/g, "").slice(0, 3));
+  const sameHead = heads.every((head) => head.slice(0, 1) === heads[0].slice(0, 1));
+  if (sameHead) {
+    return zh
+      ? `三个词开头一样（${heads.join(" / ")}）：再听一遍，重点听中间和结尾的音。`
+      : `All three start the same (${heads.join(" / ")}): listen again for the middle and ending sounds.`;
+  }
+  const listed = wordOptions.join(zh ? "、" : " / ");
+  return zh
+    ? `再听一遍录音，三个词里只有一个读得一模一样：${listed}。`
+    : `Listen again: only one of ${listed} is exactly what you hear.`;
+}
+
+function questionSpecificHint(question: Question, locale: Locale): string | null {
+  const zh = locale !== "en";
+  const prompt = question.prompt;
+  return (
+    arithmeticHint(prompt, zh) ??
+    wordArithmeticHint(prompt, zh) ??
+    placeValueHint(prompt, zh) ??
+    neighboursHint(prompt, zh) ??
+    compareHint(prompt, zh) ??
+    countingHint(question, zh) ??
+    readingFocusHint(question, zh) ??
+    pinyinFocusHint(question, zh) ??
+    spellingHint(question, zh)
+  );
+}
+
 export function hintForQuestion(question: Question, locale: Locale = "zh"): string {
   if (question.kind === "match") return locale === "en" ? MATCH_HINT_EN : MATCH_HINT;
   if (question.kind === "order") return locale === "en" ? ORDER_HINT_EN : ORDER_HINT;
   const map = locale === "en" ? { ...SKILL_HINTS, ...SKILL_HINTS_EN } : SKILL_HINTS;
-  return map[question.skillId] ?? (locale === "en" ? FALLBACK_HINT_EN : FALLBACK_HINT);
+  const skillHint = map[question.skillId];
+  const specific = questionSpecificHint(question, locale);
+  if (specific) return specific;
+  return skillHint ?? (locale === "en" ? FALLBACK_HINT_EN : FALLBACK_HINT);
 }
 
 export function teachForQuestion(question: Question, locale: Locale = "zh"): SkillTeach | null {
