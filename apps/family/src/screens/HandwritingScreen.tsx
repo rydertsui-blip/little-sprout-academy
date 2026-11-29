@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { VOICE_LINES } from "../content/audioAssets";
 import { ENGLISH_HANDWRITING_ITEMS, type EnglishHandwritingItem } from "../content/englishHandwriting";
 import { HANDWRITING_CHARACTERS, type HandwritingCharacter } from "../content/handwriting";
+import { handwritingLevel, handwritingProgress, nextHandwritingCharacter } from "../engine/handwriting";
 import { playOrSpeak } from "../lib/audio";
 import type { ChildProfile, LearningLevel } from "../lib/types";
 import type { Locale } from "../content/copy";
@@ -39,9 +40,11 @@ export default function HandwritingScreen({
 }: HandwritingScreenProps) {
   const en = locale === "en";
   const [scriptMode, setScriptMode] = useState<ScriptMode>(initialScriptMode);
+  // 没有指定字时，不再从第一个字开始，而是从"最该补的那个字"开始
+  const recommendedCharacter = nextHandwritingCharacter(child).character;
   const initialIdx = initialCharacter
     ? Math.max(0, HANDWRITING_CHARACTERS.findIndex((item) => item.character === initialCharacter))
-    : 0;
+    : Math.max(0, HANDWRITING_CHARACTERS.findIndex((item) => item.character === recommendedCharacter));
   const [index, setIndex] = useState(initialIdx);
   const [enIndex, setEnIndex] = useState(0);
   const [levelFilter, setLevelFilter] = useState<LevelFilter>("ALL");
@@ -107,7 +110,8 @@ export default function HandwritingScreen({
       writer.showOutline({ duration: 0 });
       await wait(500);
       if (cancelled) return;
-      await writer.animateCharacter();
+      // 动画在某些设备上可能停在半路（省电模式、WebView 掉帧），最多等 6 秒就让孩子开始写
+      await Promise.race([writer.animateCharacter(), wait(6000)]);
       if (cancelled) return;
       setStage("writing");
       playOrSpeak(VOICE_LINES.traceNow, "zh-CN");
@@ -265,6 +269,7 @@ export default function HandwritingScreen({
   }
 
   const completedCount = HANDWRITING_CHARACTERS.filter((item) => child.handwriting[item.character]).length;
+  const progress = handwritingProgress(child);
   const enCompletedCount = ENGLISH_HANDWRITING_ITEMS.filter((item) => child.handwriting[item.character]).length;
 
   const visibleCharacters = HANDWRITING_CHARACTERS.map((item, itemIndex) => ({ item, itemIndex })).filter(
@@ -373,13 +378,13 @@ export default function HandwritingScreen({
                     </button>
                   ))}
                 </div>
-                <strong>{completedCount} / {HANDWRITING_CHARACTERS.length}</strong>
+                <strong>{completedCount} / {HANDWRITING_CHARACTERS.length}{progress.practised ? <small style={{ fontWeight: 500, opacity: 0.75 }}> · {en ? `${progress.steady} steady` : `已稳 ${progress.steady}`}</small> : null}</strong>
               </div>
               <div className="handwriting-rail" aria-label={en ? "Choose a Chinese character" : "选择汉字"}>
                 {visibleCharacters.map(({ item, itemIndex }) => (
                   <button
                     key={item.character}
-                    className={`handwriting-chip ${itemIndex === index ? "is-current" : ""} ${child.handwriting[item.character] ? "is-complete" : ""}`}
+                    className={`handwriting-chip ${itemIndex === index ? "is-current" : ""} ${child.handwriting[item.character] ? "is-complete" : ""} is-${handwritingLevel(child.handwriting[item.character])}`}
                     type="button"
                     aria-label={en ? `Learn character ${item.character}` : `学习汉字 ${item.character}`}
                     aria-pressed={itemIndex === index}
@@ -414,7 +419,11 @@ export default function HandwritingScreen({
                 <div className="handwriting-actions">
                   <button className="quiet-button" type="button" onClick={() => selectIndex(index)}><RotateCcw aria-hidden="true" />{en ? "Write again" : "再写一次"}</button>
                   {index < HANDWRITING_CHARACTERS.length - 1
-                    ? <button className="primary-button" type="button" onClick={() => selectIndex(index + 1)}>{en ? "Next character" : "写下一个"}<ChevronRight aria-hidden="true" /></button>
+                    ? <button className="primary-button" type="button" onClick={() => {
+                        const next = nextHandwritingCharacter(child, HANDWRITING_CHARACTERS, new Date(), entry.character, entry.character);
+                        const found = HANDWRITING_CHARACTERS.findIndex((item) => item.character === next.character);
+                        selectIndex(found >= 0 ? found : index + 1);
+                      }}>{en ? "Next character" : "写下一个"}<ChevronRight aria-hidden="true" /></button>
                     : <button className="primary-button" type="button" onClick={onBack}>{en ? "Finish handwriting" : "完成写字"}<ChevronRight aria-hidden="true" /></button>}
                 </div>
               ) : null}

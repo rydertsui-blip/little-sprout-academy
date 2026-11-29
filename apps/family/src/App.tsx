@@ -17,6 +17,9 @@ import { ageYearsForProfile, birthYearForAge, enabledSkillsForLevel, hasAnnualLe
 import { formatBytes, getStorageHealth, requestPersistentStorage, type StorageHealth } from "./lib/storageHealth";
 import { APP_VERSION } from "./lib/version";
 import { completeSession, correctCountsForSession, createAdaptiveSession, DIAGNOSTIC_MAX_QUESTIONS, recordSessionAnswer, selectNextQuestion } from "./engine/session";
+import { recordHandwritingPractice } from "./engine/handwriting";
+import { recordSpeakingAttempt, speakingProgress } from "./engine/speaking";
+import { classifyError, errorTagLine, recordErrorTag, topErrorTag } from "./engine/errorTags";
 import { createChildProfile } from "./lib/profile";
 import { hashPin, validatePin } from "./lib/pin";
 import { getCompanionById } from "./companions/companions";
@@ -52,7 +55,7 @@ import { ENGLISH_HANDWRITING_ITEMS } from "./content/englishHandwriting";
 import SpeakingScreen from "./screens/SpeakingScreen";
 import ArcadeScreen from "./screens/ArcadeScreen";
 import { findHandwritingCharacterForQuestion, HANDWRITING_CHARACTERS } from "./content/handwriting";
-import { SPEAKING_PROMPTS } from "./content/speaking";
+import { SPEAKING_PROMPTS, type SpeakingPrompt } from "./content/speaking";
 
 type Screen = "profiles" | "child" | "assessment" | "result" | "parent" | "speaking" | "handwriting" | "companions" | "arcade" | "notebook" | "storybooks";
 
@@ -459,6 +462,10 @@ export default function App() {
           correct,
           hintUsed
         });
+        if (!correct) {
+          // 记录"错在哪"，同一个知识点上同类错误反复出现时，提示和家长端都能指出来
+          recordErrorTag(child, currentQuestion.skillId, classifyError(currentQuestion, answer));
+        }
         child.activeSessions[session.subject] = nextSession;
         return child;
       });
@@ -536,16 +543,13 @@ export default function App() {
   async function recordHandwriting(entry: HandwritingTraceTarget, mistakes: number): Promise<boolean> {
     if (!activeChild) return false;
     const childId = activeChild.id;
-    return updateChild(childId, (child) => {
-      const previous = child.handwriting[entry.character];
-      child.handwriting[entry.character] = {
-        character: entry.character,
-        lastCompletedAt: new Date().toISOString(),
-        bestMistakes: previous ? Math.min(previous.bestMistakes, mistakes) : mistakes,
-        attempts: (previous?.attempts ?? 0) + 1
-      };
-      return child;
-    });
+    return updateChild(childId, (child) => recordHandwritingPractice(child, entry, mistakes));
+  }
+
+  async function recordSpeaking(prompt: SpeakingPrompt, grade: "great" | "retry"): Promise<boolean> {
+    if (!activeChild) return false;
+    const childId = activeChild.id;
+    return updateChild(childId, (child) => recordSpeakingAttempt(child, prompt, grade));
   }
 
   function openCompanions() {
@@ -677,7 +681,7 @@ export default function App() {
   }
 
   if (screen === "speaking" && activeChild) {
-    return <>{storageBanner}<SpeakingScreen child={activeChild} locale={systemLocale} onBack={() => setScreen("child")} onLock={lockHousehold} /></>;
+    return <>{storageBanner}<SpeakingScreen child={activeChild} locale={systemLocale} onBack={() => setScreen("child")} onLock={lockHousehold} onRecord={recordSpeaking} /></>;
   }
 
   if (screen === "arcade" && activeChild) {
@@ -723,6 +727,10 @@ export default function App() {
           onNext={advanceSession}
           onRecordHandwriting={recordHandwriting}
           isNewSkill={session.kind === "practice" && !(activeChild.evidence[currentQuestion.skillId]?.nEff > 0) && !session.attempts.some((attempt) => attempt.skillId === currentQuestion.skillId)}
+          patternHint={(() => {
+            const top = topErrorTag(activeChild, currentQuestion.skillId);
+            return top ? errorTagLine(top.tag, subjectLocale(currentQuestion.subject)) : null;
+          })()}
         />
       </div>
     );
@@ -1128,7 +1136,7 @@ function SessionHeader({ child, subject, kind, answered, total, comboStreak = 0,
   );
 }
 
-export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, onRecordHandwriting }: { question: Question; feedback: { correct: boolean; answer: string; mismatchCount?: number } | null; onAnswer: (correct: boolean, answer: string, mismatchCount?: number, hintUsed?: boolean) => Promise<boolean>; onNext: () => void; isNewSkill: boolean; onRecordHandwriting?: (entry: HandwritingTraceTarget, mistakes: number) => Promise<boolean> }) {
+export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, onRecordHandwriting, patternHint }: { question: Question; feedback: { correct: boolean; answer: string; mismatchCount?: number } | null; onAnswer: (correct: boolean, answer: string, mismatchCount?: number, hintUsed?: boolean) => Promise<boolean>; onNext: () => void; isNewSkill: boolean; onRecordHandwriting?: (entry: HandwritingTraceTarget, mistakes: number) => Promise<boolean>; patternHint?: string | null }) {
   const options = useMemo(() => question.kind === "choice" ? deterministicOptions(question) : [], [question]);
   const matchedHandwriting = useMemo(() => findHandwritingCharacterForQuestion(question), [question]);
   const correct = Boolean(feedback?.correct);
@@ -1307,6 +1315,7 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
           <div className="hint-card" aria-live="polite">
             <div><Lightbulb aria-hidden="true" /><strong>{copy.session.hintTitle}</strong><button className={`icon-button hint-audio ${hintAudioStatus ? `is-${hintAudioStatus}` : ""}`} type="button" aria-label={hintAudioStatus === "playing" ? copy.session.audioPlaying : hintAudioStatus === "error" ? copy.session.audioError : copy.session.listenHint} onClick={() => playQuizAudio("hint", hint, language)}><Volume2 aria-hidden="true" /></button></div>
             <p>{hint}</p>
+            {patternHint ? <small className="hint-pattern">{patternHint}</small> : null}
           </div>
         ) : null}
         {question.kind === "choice" ? (
@@ -1632,6 +1641,7 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
           const weeklyDue = subjectViews.reduce((total, view) => total + view.dueReviewCount, 0);
           const completedWriting = HANDWRITING_CHARACTERS.filter((item) => child.handwriting[item.character]).length;
           const completedEnWriting = ENGLISH_HANDWRITING_ITEMS.filter((item) => child.handwriting[item.character]).length;
+          const speakingStats = speakingProgress(child, SPEAKING_PROMPTS);
           const started = child.attempts.length > 0 || Object.keys(child.diagnostics).length > 0;
           const currentAge = ageYearsForProfile(child, now);
           const levelReviewDue = hasAnnualLevelReviewDue(child, now);
@@ -1701,6 +1711,13 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
                 <span><Pencil aria-hidden="true" />{copy.parent.handwriting}</span>
                 <strong>{completedWriting} / {HANDWRITING_CHARACTERS.length} · EN {completedEnWriting} / {ENGLISH_HANDWRITING_ITEMS.length}</strong>
                 <small>{completedWriting || completedEnWriting ? copy.parent.handwritingSaved : copy.parent.handwritingEmpty}</small>
+              </div>
+              <div className="child-extra-practice" aria-label={copy.parent.speakingAria(child.name)}>
+                <span><Mic aria-hidden="true" />{copy.parent.speaking}</span>
+                <strong>{copy.parent.speakingProgress(speakingStats.practiced, speakingStats.total, speakingStats.steady)}</strong>
+                <small>{speakingStats.weakPrompts.length
+                  ? copy.parent.speakingWeak(speakingStats.weakPrompts.map((item) => item.display).join(locale === "en" ? ", " : "、"))
+                  : speakingStats.practiced ? copy.parent.speakingAllClear : copy.parent.speakingEmpty}</small>
               </div>
               <StreakBadgeWall child={child} locale={locale} compact />
               <p className="section-label">{copy.parent.settingsTitle}</p>

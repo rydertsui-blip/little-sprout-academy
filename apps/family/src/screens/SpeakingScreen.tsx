@@ -1,11 +1,12 @@
 import { Check, ChevronLeft, ChevronRight, Lock, Mic, RotateCcw, Sparkles, Square, Star, Volume2 } from "lucide-react";
 import { pinyin } from "pinyin-pro";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { VOICE_LINES } from "../content/audioAssets";
 import { SPEAKING_PROMPTS, type SpeakingPrompt } from "../content/speaking";
 import type { Locale } from "../content/copy";
 import { playOrSpeak, stopAudio } from "../lib/audio";
 import type { ChildProfile } from "../lib/types";
+import { nextSpeakingPrompts, speakingProgress, speakingLevel } from "../engine/speaking";
 
 type RecordingState = "idle" | "requesting" | "recording" | "recorded" | "playing" | "error";
 type SpeakingCategory = NonNullable<(typeof SPEAKING_PROMPTS)[number]["category"]>;
@@ -24,6 +25,7 @@ interface SpeakingScreenProps {
   locale?: Locale;
   onBack: () => void;
   onLock: () => void | Promise<void>;
+  onRecord?: (prompt: SpeakingPrompt, grade: "great" | "retry") => void | Promise<unknown>;
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -130,7 +132,7 @@ export function evaluateSpokenTranscript(
   };
 }
 
-export default function SpeakingScreen({ child, subject, locale = "zh", onBack, onLock }: SpeakingScreenProps) {
+export default function SpeakingScreen({ child, subject, locale = "zh", onBack, onLock, onRecord }: SpeakingScreenProps) {
   const en = locale === "en";
   const prompts = subject
     ? SPEAKING_PROMPTS.filter((item) => item.language === (subject === "mandarin" ? "zh-CN" : "en-US"))
@@ -160,7 +162,15 @@ export default function SpeakingScreen({ child, subject, locale = "zh", onBack, 
   const spokenFramesRef = useRef(0);
   const requestTokenRef = useRef(0);
 
-  const prompt = prompts[index % prompts.length] ?? prompts[0];
+  // 自适应队列：到期复习 → 总读不对的 → 没说过的新句子 → 已稳的；同一轮里顺序保持稳定，不来回跳。
+  const promptsKey = prompts.map((item) => item.id).join("|");
+  const ordered = useMemo(
+    () => nextSpeakingPrompts(child, prompts, new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [promptsKey, child.id]
+  );
+  const progress = speakingProgress(child, prompts);
+  const prompt = ordered[index % ordered.length] ?? prompts[0];
   const category = prompt.category ?? "word";
   const categoryLabel =
     category === "organize"
@@ -406,6 +416,7 @@ export default function SpeakingScreen({ child, subject, locale = "zh", onBack, 
           setTranscriptText(evaluation.matchedText);
         }
 
+        void onRecord?.(prompt, evaluation.grade);
         if (evaluation.grade === "great") {
           setCompletedIds((prev) => ({ ...prev, [prompt.id]: true }));
           const praiseLine = prompt.language === "zh-CN" ? VOICE_LINES.speakingGreatZh : VOICE_LINES.speakingGreatEn;
@@ -466,11 +477,11 @@ export default function SpeakingScreen({ child, subject, locale = "zh", onBack, 
 
   function nextPrompt() {
     stopAudio();
-    setIndex((value) => (value + 1) % prompts.length);
+    setIndex((value) => (value + 1) % ordered.length);
   }
 
   function selectDeck(nextCategory: SpeakingCategory) {
-    const nextIndex = prompts.findIndex((item) => (item.category ?? "word") === nextCategory);
+    const nextIndex = ordered.findIndex((item) => (item.category ?? "word") === nextCategory);
     if (nextIndex < 0 || nextIndex === index) return;
     revokeRecording();
     setState("idle");
@@ -538,7 +549,9 @@ export default function SpeakingScreen({ child, subject, locale = "zh", onBack, 
         <section className={`teacher-command speaking-teacher ${state}`}>
           <div className="teacher-mascot" aria-hidden="true"><img src="./assets/images/sprout-teacher.png" alt="" /><i /><i /><i /></div>
           <div className="teacher-bubble">
-            <small>{en ? `Set ${completedInCategory}/${totalInCategory} · ${prompts.length} in total` : `本组 ${completedInCategory}/${totalInCategory} · 共 ${prompts.length} 个`}</small>
+            <small>{en
+              ? `Set ${completedInCategory}/${totalInCategory} · ${progress.practiced}/${progress.total} tried · ${progress.steady} steady`
+              : `本组 ${completedInCategory}/${totalInCategory} · 已练 ${progress.practiced}/${progress.total} · 已稳 ${progress.steady}`}</small>
             <strong>{teacherMessage}</strong>
             <button
               className={`audio-button ${demoState ? `is-${demoState}` : ""}`}

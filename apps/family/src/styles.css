@@ -349,6 +349,7 @@ input { min-height: 52px; padding: 10px 14px; border: var(--border); border-radi
 .hint-card svg { width: 18px; height: 18px; color: #b27413; }
 .hint-card strong { font-size: 15px; }
 .hint-card p { margin: 0; color: #6d521f; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.hint-card .hint-pattern { color: #8a6a25; font-size: 13px; font-weight: 600; line-height: 1.45; }
 .hint-audio { width: 44px; min-width: 44px; height: 44px; min-height: 44px; margin-left: auto; }
 .retry-feedback { border-color: #d9a12a !important; background: #fffaf0 !important; }
 .retry-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -771,6 +772,9 @@ input { min-height: 52px; padding: 10px 14px; border: var(--border); border-radi
 .handwriting-chip.is-current { background: #bfe5e3; box-shadow: inset 0 -4px 0 rgba(23, 50, 77, 0.16); }
 .handwriting-chip.is-complete { border-color: var(--leaf-dark); }
 .handwriting-chip svg { position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; color: var(--leaf-dark); }
+.handwriting-chip.is-needs-practice { border-color: #d98a2b; box-shadow: inset 0 -3px 0 rgba(217, 138, 43, 0.28); }
+.handwriting-chip.is-steady { background: #eaf6e6; }
+.handwriting-chip.is-due { border-style: dashed; }
 .handwriting-stage { padding: 24px; display: grid; justify-items: center; gap: 18px; }
 .handwriting-character-meta { position: relative; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; }
 .handwriting-character-meta .audio-button { position: static; justify-self: end; align-self: start; }

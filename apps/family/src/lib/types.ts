@@ -135,7 +135,38 @@ export interface HandwritingRecord {
   lastCompletedAt: string;
   bestMistakes: number;
   attempts: number;
+  cleanRuns?: number;
+  stage?: number;
+  dueAt?: string;
 }
+
+export type SpeakingCategory = "word" | "organize" | "read-aloud" | "speaking-purpose";
+export type SpeakingGrade = "great" | "retry";
+
+export interface SpeakingRecord {
+  promptId: string;
+  language: "zh-CN" | "en-US";
+  category: SpeakingCategory;
+  attempts: number;
+  greatCount: number;
+  lastGrade: SpeakingGrade;
+  lastPracticedAt: string;
+  firstPracticedAt: string;
+  stage: number;
+  dueAt: string;
+}
+
+export type ErrorTag =
+  | "place-value"
+  | "regroup"
+  | "operation-swap"
+  | "off-by-one"
+  | "digit-order"
+  | "keyword-miss"
+  | "spelling"
+  | "tone"
+  | "sound-confusion"
+  | "guess";
 
 export interface SessionSummaryRow {
   skillId: string;
@@ -203,6 +234,8 @@ export interface ChildProfile {
   sessions: SessionRecord[];
   activeSessions: Partial<Record<Subject, SessionRecord>>;
   handwriting: Record<string, HandwritingRecord>;
+  speaking?: Record<string, SpeakingRecord>;
+  errorPatterns?: Record<string, Partial<Record<ErrorTag, number>>>;
   rewards: GrowthRewardState;
   settings: {
     sessionLength: number;
