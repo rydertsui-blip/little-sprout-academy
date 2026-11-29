@@ -805,7 +805,8 @@ export default function App() {
   const homeSession = activeChild?.activeSessions[homeSubject];
   const defaultHomeLength = activeChild?.diagnostics[homeSubject] ? (activeChild?.settings.sessionLength ?? 8) : DIAGNOSTIC_MAX_QUESTIONS;
   const homeRemaining = Math.max(1, (homeSession?.length ?? defaultHomeLength) - (homeSession?.attempts.length ?? 0));
-  const homeHasSession = Boolean(homeSession && homeSession.attempts.length < homeSession.length);
+  // 一题都没做过时用「今天先做…」，做过一半才是「继续…」
+  const homeHasSession = Boolean(homeSession && homeSession.attempts.length > 0 && homeSession.attempts.length < homeSession.length);
   const writingCompleted = activeChild ? HANDWRITING_CHARACTERS.filter((item) => activeChild.handwriting[item.character]).length : 0;
   const enWritingCompleted = activeChild ? ENGLISH_HANDWRITING_ITEMS.filter((item) => activeChild.handwriting[item.character]).length : 0;
   const mistakeCount = activeChild ? new Set(activeChild.attempts.filter((a) => !a.correct || a.hintUsed).map((a) => a.questionId)).size : 0;
