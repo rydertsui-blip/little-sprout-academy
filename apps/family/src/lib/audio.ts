@@ -5,6 +5,7 @@ export type AudioStatusHandler = (status: AudioStatus) => void;
 
 let activeAudio: HTMLAudioElement | null = null;
 let requestVersion = 0;
+const warmedAssets = new Set<string>();
 
 function getPlayer(): HTMLAudioElement {
   activeAudio ??= new Audio();
@@ -16,6 +17,18 @@ function clearPlayerHandlers(audio: HTMLAudioElement | null): void {
   audio.onplay = null;
   audio.onended = null;
   audio.onerror = null;
+}
+
+/**
+ * 播放器本身只会发 Range 请求（206，无法写进缓存）。播出后补一次完整下载，
+ * Service Worker 便能缓存整段音频，断网时孩子还能重听练过的内容。
+ */
+function warmAudioCache(asset: string): void {
+  if (warmedAssets.has(asset)) return;
+  warmedAssets.add(asset);
+  void fetch(`./assets/audio/${asset}.m4a`, { cache: "force-cache" }).catch(() => {
+    warmedAssets.delete(asset);
+  });
 }
 
 export function stopAudio(): void {
@@ -45,6 +58,7 @@ export function playOrSpeak(text: string, language: string, onStatus?: AudioStat
     return;
   }
 
+  const assetId = asset;
   const audio = getPlayer();
   let retried = false;
 
@@ -60,10 +74,13 @@ export function playOrSpeak(text: string, language: string, onStatus?: AudioStat
 
   function start(cacheBust: boolean): void {
     clearPlayerHandlers(audio);
-    audio.onplay = () => report("playing");
+    audio.onplay = () => {
+      report("playing");
+      if (!cacheBust) warmAudioCache(assetId);
+    };
     audio.onended = () => report("ended");
     audio.onerror = () => fail();
-    audio.src = `./assets/audio/${asset}.m4a${cacheBust ? `?retry=${Date.now()}` : ""}`;
+    audio.src = `./assets/audio/${assetId}.m4a${cacheBust ? `?retry=${Date.now()}` : ""}`;
     audio.load();
     report("playing");
     try {
