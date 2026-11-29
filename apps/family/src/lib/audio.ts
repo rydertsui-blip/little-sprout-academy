@@ -26,9 +26,13 @@ function clearPlayerHandlers(audio: HTMLAudioElement | null): void {
 function warmAudioCache(asset: string): void {
   if (warmedAssets.has(asset)) return;
   warmedAssets.add(asset);
-  void fetch(`./assets/audio/${asset}.m4a`, { cache: "force-cache" }).catch(() => {
+  try {
+    void fetch(`./assets/audio/${asset}.m4a`, { cache: "force-cache" }).catch(() => {
+      warmedAssets.delete(asset);
+    });
+  } catch {
     warmedAssets.delete(asset);
-  });
+  }
 }
 
 export function stopAudio(): void {
