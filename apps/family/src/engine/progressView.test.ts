@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSubjectProgressView } from "./progressView";
+import { buildSubjectProgressView, unfinishedSessionSubject } from "./progressView";
 import { createChildProfile } from "../lib/profile";
 import type { DailyPlan, Question, SessionRecord } from "../lib/types";
 import { QUESTIONS } from "../content/catalog";
@@ -106,5 +106,26 @@ describe("active session consistency", () => {
     };
     const view = buildSubjectProgressView(child, "math", new Date("2026-11-21T00:02:00.000Z"));
     expect(view.currentSkillId).toBe("math-shapes");
+  });
+});
+
+describe("home subject choice", () => {
+  it("prefers the subject whose round is still unfinished", () => {
+    const child = createChildProfile("小星", "star", new Date("2026-10-01T00:00:00.000Z"));
+    child.activeSessions.math = {
+      id: "active-math",
+      childId: child.id,
+      subject: "math",
+      kind: "practice",
+      length: 8,
+      startedAt: "2026-11-21T00:00:00.000Z",
+      completedAt: null,
+      plannedQuestionIds: ["q1", "q2"],
+      attempts: [],
+      summary: []
+    } as unknown as SessionRecord;
+    expect(unfinishedSessionSubject(child, ["math", "mandarin", "english"])).toBe("math");
+    child.activeSessions.mandarin = { ...child.activeSessions.math!, id: "active-mandarin", subject: "mandarin", startedAt: "2026-11-21T01:00:00.000Z" };
+    expect(unfinishedSessionSubject(child, ["math", "mandarin", "english"])).toBe("mandarin");
   });
 });

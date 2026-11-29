@@ -68,3 +68,16 @@ export function buildSubjectProgressView(child: ChildProfile, subject: Subject, 
     weeklyIndependentCorrect
   };
 }
+
+/**
+ * 首页“继续”优先接没做完的那一轮（最近开始的优先），
+ * 避免孩子数学做到一半被引导去别的科目。
+ */
+export function unfinishedSessionSubject(child: ChildProfile, subjects: readonly Subject[]): Subject | undefined {
+  return subjects
+    .filter((subject) => {
+      const session = child.activeSessions[subject];
+      return Boolean(session && session.attempts.length < session.length);
+    })
+    .sort((a, b) => (child.activeSessions[b]!.startedAt).localeCompare(child.activeSessions[a]!.startedAt))[0];
+}

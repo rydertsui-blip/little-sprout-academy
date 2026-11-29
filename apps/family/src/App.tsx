@@ -8,7 +8,7 @@ import { OFFICIAL_ACTIVITIES, OFFICIAL_OUTCOMES, OFFICIAL_SOURCES } from "./cont
 import { classifyMastery, createSkillEvidence } from "./engine/bkt";
 import { buildChildInsights } from "./engine/insights";
 import { buildDailyPlan, createDailySession, singaporeDateKey } from "./engine/dailyPlan";
-import { buildSubjectProgressView } from "./engine/progressView";
+import { buildSubjectProgressView, unfinishedSessionSubject } from "./engine/progressView";
 import { playOrSpeak, stopAudio } from "./lib/audio";
 import { playSfx, setSfxMuted } from "./lib/sfx";
 import { preAnswerAudio } from "./lib/questionAudio";
@@ -797,7 +797,12 @@ export default function App() {
   const nextUndoneSubject = activeChild
     ? subjectCards.map((card) => card.subject).find((subject) => !todayDoneSubjects.includes(subject))
     : undefined;
-  const homeSubject = todayDoneSubjects.includes(homeInsightSubject) && nextUndoneSubject ? nextUndoneSubject : homeInsightSubject;
+  // 有没做完的一轮时，先让孩子接着做完，而不是跳去别的科目
+  const unfinishedSubject = activeChild
+    ? unfinishedSessionSubject(activeChild, subjectCards.map((card) => card.subject))
+    : undefined;
+  const homeSubject = unfinishedSubject
+    ?? (todayDoneSubjects.includes(homeInsightSubject) && nextUndoneSubject ? nextUndoneSubject : homeInsightSubject);
   const homeSession = activeChild?.activeSessions[homeSubject];
   const defaultHomeLength = activeChild?.diagnostics[homeSubject] ? (activeChild?.settings.sessionLength ?? 8) : DIAGNOSTIC_MAX_QUESTIONS;
   const homeRemaining = Math.max(1, (homeSession?.length ?? defaultHomeLength) - (homeSession?.attempts.length ?? 0));
