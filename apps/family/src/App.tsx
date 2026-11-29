@@ -113,9 +113,9 @@ function ChildAvatar({ avatar, small = false }: { avatar: string; small?: boolea
 }
 
 const subjectCards: Array<{ subject: Subject; title: string; shortLabel: string; subtitle: string; image: string; className: string }> = [
-  { subject: "math", title: "数学 Math", shortLabel: "数学", subtitle: "数感、加减、图形和规律", image: "island-math", className: "math-course" },
-  { subject: "mandarin", title: "华文 Mandarin", shortLabel: "华文", subtitle: "拼音、识字和短句阅读", image: "island-mandarin", className: "mandarin-course" },
-  { subject: "english", title: "英语 English", shortLabel: "英语", subtitle: "字母音、拼读和基础单词", image: "island-english", className: "english-course" }
+  { subject: "math", title: "数学", shortLabel: "数学", subtitle: "数感、加减、图形和规律", image: "island-math", className: "math-course" },
+  { subject: "mandarin", title: "华文", shortLabel: "华文", subtitle: "拼音、识字和短句阅读", image: "island-mandarin", className: "mandarin-course" },
+  { subject: "english", title: "英语", shortLabel: "英语", subtitle: "字母音、拼读和基础单词", image: "island-english", className: "english-course" }
 ];
 const subjectArtById: Record<Subject, string> = { math: "island-math", mandarin: "island-mandarin", english: "island-english" };
 const subjectNames = SUBJECT_NAMES;
@@ -1101,7 +1101,7 @@ function TopBar({ title, subtitle, onBack, onParent, onLock, locale }: { title: 
       <div className="header-tools">
         {onParent
           ? <button className="header-badge header-parent-button" type="button" onClick={onParent} aria-label={copy.profiles.parentEntry}><ShieldCheck aria-hidden="true" /><span className="parent-entry-full">{copy.profiles.parentEntry}</span><span className="parent-entry-short">{locale === "en" ? "Parent" : "家长"}</span></button>
-          : <div className="header-badge"><ShieldCheck aria-hidden="true" /><span>{locale === "en" ? "Family edition" : "家庭版"}</span></div>}
+          : <div className="header-badge"><ShieldCheck aria-hidden="true" /><span>{locale === "en" ? "On this device" : "只存本机"}</span></div>}
         {onLock ? <button className="icon-button" type="button" onClick={() => void onLock()} aria-label={copy.parent.lock}><Lock aria-hidden="true" /></button> : null}
       </div>
     </header>

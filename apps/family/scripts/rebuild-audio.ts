@@ -10,7 +10,7 @@ import { HANDWRITING_CHARACTERS } from "../src/content/handwriting";
 import { ENGLISH_HANDWRITING_ITEMS } from "../src/content/englishHandwriting";
 import { hintForQuestion, teachForQuestion } from "../src/content/hints";
 import { SPEAKING_PROMPTS } from "../src/content/speaking";
-import { MEMORY_FLIP_DECKS, MONSTER_STAGES, SORTING_ROUNDS, STORY_QUESTS } from "../src/content/arcade";
+import { arcadeDecks, arcadeQuests, arcadeRounds, arcadeStages } from "../src/content/arcadeLocale";
 import { READ_ALONG_STORYBOOKS } from "../src/content/storybooks";
 import { COMPANION_ACCESSORIES, PET_TOUCH_VOICES_EN, PET_TOUCH_VOICES_ZH } from "../src/companions/accessories";
 import { COMPANIONS } from "../src/companions/companions";
@@ -295,31 +295,33 @@ function syncGeneratedAudioMap(): Record<string, string> {
   for (const prompt of SPEAKING_PROMPTS) {
     ensure(prompt.text);
   }
-  for (const deck of MEMORY_FLIP_DECKS) {
-    ensure(deck.introAudio);
-    for (const pair of deck.pairs) {
-      ensure(pair.leftAudio);
-      ensure(pair.rightAudio);
+  for (const en of [false, true]) {
+    for (const deck of arcadeDecks(en)) {
+      ensure(deck.introAudio);
+      for (const pair of deck.pairs) {
+        ensure(pair.leftAudio);
+        ensure(pair.rightAudio);
+      }
     }
-  }
-  for (const round of SORTING_ROUNDS) {
-    ensure(round.introAudio);
-    for (const item of round.items) {
-      ensure(item.audioText);
+    for (const round of arcadeRounds(en)) {
+      ensure(round.introAudio);
+      for (const item of round.items) {
+        ensure(item.audioText);
+      }
     }
-  }
-  for (const stage of MONSTER_STAGES) {
-    ensure(stage.cravingAudio);
-    ensure(stage.successAudio);
-    for (const food of stage.foods) {
-      ensure(food.audioText);
+    for (const stage of arcadeStages(en)) {
+      ensure(stage.cravingAudio);
+      ensure(stage.successAudio);
+      for (const food of stage.foods) {
+        ensure(food.audioText);
+      }
     }
-  }
-  for (const quest of STORY_QUESTS) {
-    ensure(quest.introAudio);
-    ensure(quest.completionAudio);
-    for (const scene of quest.scenes) {
-      ensure(scene.storyAudio);
+    for (const quest of arcadeQuests(en)) {
+      ensure(quest.introAudio);
+      ensure(quest.completionAudio);
+      for (const scene of quest.scenes) {
+        ensure(scene.storyAudio);
+      }
     }
   }
   for (const book of READ_ALONG_STORYBOOKS) {

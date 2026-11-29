@@ -51,6 +51,7 @@ export interface MonsterStage {
   cravingAudio: string;
   lang: "zh-CN" | "en-US";
   foods: MonsterFoodOption[];
+  successText: string;
   successAudio: string;
 }
 
@@ -213,6 +214,7 @@ export const MONSTER_STAGES: MonsterStage[] = [
     cravingText: "呼噜呼噜～我肚子好饿！快喂我吃 3 块「得数等于 12」的算式饼干！",
     cravingAudio: "我肚子好饿！快喂我吃三块得数等于12的算式饼干！",
     lang: "zh-CN",
+    successText: "阿姆阿姆，真好吃！12 的算式全找对啦！",
     successAudio: "阿姆阿姆，真好吃！12 的算式全找对啦！",
     foods: [
       { id: "f-1", label: "6 + 6", audioText: "6加6", isTarget: true },
@@ -229,6 +231,7 @@ export const MONSTER_STAGES: MonsterStage[] = [
     cravingText: "我想吃 3 个带有「草字头（艹）」、和植物有关的汉字果子！",
     cravingAudio: "我想吃三个带有草字头、和植物有关的汉字果子！",
     lang: "zh-CN",
+    successText: "太香啦！花、草、苗都有草字头，你真厉害！",
     successAudio: "太香啦！花、草、苗都有草字头，你真厉害！",
     foods: [
       { id: "f-hua", label: "花", audioText: "花，花朵", isTarget: true },
@@ -245,6 +248,7 @@ export const MONSTER_STAGES: MonsterStage[] = [
     cravingText: "我还要长高！快喂我吃 3 个「得数等于 20」的算式汉堡吧！",
     cravingAudio: "快喂我吃三个得数等于20的算式汉堡吧！",
     lang: "zh-CN",
+    successText: "哇，饱饱的！你的口算又快又准！",
     successAudio: "哇，饱饱的！你的口算又快又准！",
     foods: [
       { id: "f-20a", label: "12 + 8", audioText: "12加8", isTarget: true },
@@ -261,6 +265,7 @@ export const MONSTER_STAGES: MonsterStage[] = [
     cravingText: "Yummy! Please feed me 3 English PAST TENSE verbs (表示过去发生动作的词)!",
     cravingAudio: "Please feed me three English past tense verbs!",
     lang: "en-US",
+    successText: "Yummy! Went, saw, and played are all past tense verbs!",
     successAudio: "Yummy! Went, saw, and played are all past tense verbs!",
     foods: [
       { id: "f-went", label: "went", audioText: "went", isTarget: true },

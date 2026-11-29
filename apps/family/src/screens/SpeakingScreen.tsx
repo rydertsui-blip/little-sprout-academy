@@ -538,7 +538,7 @@ export default function SpeakingScreen({ child, subject, locale = "zh", onBack, 
         <section className={`teacher-command speaking-teacher ${state}`}>
           <div className="teacher-mascot" aria-hidden="true"><img src="./assets/images/sprout-teacher.png" alt="" /><i /><i /><i /></div>
           <div className="teacher-bubble">
-            <small>{en ? `Sprout · ${completedInCategory} / ${totalInCategory} done in this set` : `小芽老师 · 本组已完成 ${completedInCategory} / ${totalInCategory}`}</small>
+            <small>{en ? `Set ${completedInCategory}/${totalInCategory} · ${prompts.length} in total` : `本组 ${completedInCategory}/${totalInCategory} · 共 ${prompts.length} 个`}</small>
             <strong>{teacherMessage}</strong>
             <button
               className={`audio-button ${demoState ? `is-${demoState}` : ""}`}

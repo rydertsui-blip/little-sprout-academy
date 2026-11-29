@@ -221,7 +221,7 @@ export default function MistakeNotebookScreen({
         </button>
         <div>
           <p className="eyebrow">{child.name} · {en ? "Mistake booster & A4 worksheet studio" : "错题特训与 A4 打印字帖工坊"}</p>
-          <h1>{en ? "Mistake notebook & printable worksheets" : "我的错题本与打印练习卷"}</h1>
+          <h1>{en ? "Mistakes & A4 worksheets" : "错题本与打印字帖"}</h1>
         </div>
         <button className="quiet-button compact-button" type="button" onClick={() => void onLock()}>
           <Lock aria-hidden="true" />{en ? "Lock" : "退出并锁定"}

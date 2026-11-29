@@ -1,13 +1,14 @@
 import { BookOpen, Check, ChevronLeft, ChevronRight, Flame, Lock, RotateCcw, Sparkles, Star, Trophy, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { type ArcadeGameId, type MemoryFlipDeck } from "../content/arcade";
+import { ARCADE_FEEDBACK, arcadeDecks, arcadeQuests, arcadeRounds, arcadeStages } from "../content/arcadeLocale";
 import {
-  MEMORY_FLIP_DECKS,
-  MONSTER_STAGES,
-  SORTING_ROUNDS,
-  STORY_QUESTS,
-  type ArcadeGameId,
-} from "../content/arcade";
-import { TEACHER_PRAISE_ZH, VOICE_LINES } from "../content/audioAssets";
+  TEACHER_PRAISE_EN,
+  TEACHER_PRAISE_ZH,
+  TEACHER_RETRY_ENCOURAGE_EN,
+  TEACHER_RETRY_ENCOURAGE_ZH,
+  VOICE_LINES
+} from "../content/audioAssets";
 import { playOrSpeak, stopAudio } from "../lib/audio";
 import type { ChildProfile } from "../lib/types";
 import type { Locale } from "../content/copy";
@@ -36,8 +37,7 @@ interface FlipCard {
   lang: "zh-CN" | "en-US";
 }
 
-function buildDeckCards(deckIndex: number, cycle: number): FlipCard[] {
-  const deck = MEMORY_FLIP_DECKS[deckIndex] ?? MEMORY_FLIP_DECKS[0];
+function buildDeckCards(deck: MemoryFlipDeck, cycle: number): FlipCard[] {
   const raw: FlipCard[] = [];
   for (const pair of deck.pairs) {
     raw.push({
@@ -55,7 +55,7 @@ function buildDeckCards(deckIndex: number, cycle: number): FlipCard[] {
       lang: pair.lang,
     });
   }
-  const offset = (deckIndex + cycle + 1) % raw.length;
+  const offset = (cycle + 1) % raw.length;
   return raw
     .map((card, i) => ({ card, sortKey: ((i * 5 + offset) % raw.length) + (i % 2 === 0 ? 0.1 : -0.1) }))
     .sort((a, b) => a.sortKey - b.sortKey)
@@ -103,12 +103,17 @@ export default function ArcadeScreen({
   const [sceneFeedback, setSceneFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [questCompleted, setQuestCompleted] = useState(false);
 
-  const flipDeck = MEMORY_FLIP_DECKS[flipDeckIdx] ?? MEMORY_FLIP_DECKS[0];
-  const flipCards = useMemo(() => buildDeckCards(flipDeckIdx, flipCycle), [flipDeckIdx, flipCycle]);
-  const sortRound = SORTING_ROUNDS[sortRoundIdx] ?? SORTING_ROUNDS[0];
+  const decks = useMemo(() => arcadeDecks(en), [en]);
+  const rounds = useMemo(() => arcadeRounds(en), [en]);
+  const stages = useMemo(() => arcadeStages(en), [en]);
+  const quests = useMemo(() => arcadeQuests(en), [en]);
+  const feedbackCopy = ARCADE_FEEDBACK[en ? "en" : "zh"];
+  const flipDeck = decks[flipDeckIdx] ?? decks[0];
+  const flipCards = useMemo(() => buildDeckCards(flipDeck, flipCycle), [flipDeck, flipCycle]);
+  const sortRound = rounds[sortRoundIdx] ?? rounds[0];
   const currentSortItem = sortRound.items[sortItemIdx] ?? sortRound.items[0];
-  const monsterStage = MONSTER_STAGES[monsterStageIdx] ?? MONSTER_STAGES[0];
-  const currentQuest = STORY_QUESTS[questIdx] ?? STORY_QUESTS[0];
+  const monsterStage = stages[monsterStageIdx] ?? stages[0];
+  const currentQuest = quests[questIdx] ?? quests[0];
   const currentScene = currentQuest.scenes[sceneIdx] ?? currentQuest.scenes[0];
 
   useEffect(() => {
@@ -166,7 +171,7 @@ export default function ArcadeScreen({
         setMatchedPairIds(nextMatched);
         setFlippedUids([]);
         if (nextMatched.length === flipDeck.pairs.length) {
-          playOrSpeak(VOICE_LINES.praiseZh2, "zh-CN");
+          playOrSpeak(en ? VOICE_LINES.praiseEn2 : VOICE_LINES.praiseZh2, en ? "en-US" : "zh-CN");
           void triggerGameReward(`memory:${flipDeck.id}`);
         }
       } else {
@@ -193,9 +198,9 @@ export default function ArcadeScreen({
     if (chosenBasket === currentSortItem.basket) {
       const nextStreak = sortStreak + 1;
       setSortStreak(nextStreak);
-      setSortFeedback({ ok: true, text: `投进啦！${currentSortItem.explain}` });
-      const praise = TEACHER_PRAISE_ZH[nextStreak % TEACHER_PRAISE_ZH.length];
-      playOrSpeak(praise, "zh-CN");
+      setSortFeedback({ ok: true, text: feedbackCopy.sortRight(currentSortItem.explain) });
+      const praiseList = en ? TEACHER_PRAISE_EN : TEACHER_PRAISE_ZH;
+      playOrSpeak(praiseList[nextStreak % praiseList.length], en ? "en-US" : "zh-CN");
 
       if (sortItemIdx + 1 >= sortRound.items.length) {
         setSortDone(true);
@@ -207,9 +212,9 @@ export default function ArcadeScreen({
       setSortStreak(0);
       setSortFeedback({
         ok: false,
-        text: `差一点点！再看一次：${currentSortItem.explain}`,
+        text: feedbackCopy.sortWrong(currentSortItem.explain)
       });
-      playOrSpeak(VOICE_LINES.retryEncourageZh1, "zh-CN");
+      playOrSpeak(en ? TEACHER_RETRY_ENCOURAGE_EN[0] : VOICE_LINES.retryEncourageZh1, en ? "en-US" : "zh-CN");
     }
   }
 
@@ -230,16 +235,16 @@ export default function ArcadeScreen({
       const nextFed = [...fedFoodIds, food.id];
       setFedFoodIds(nextFed);
       if (nextFed.length >= targetTotal) {
-        setMonsterMessage(monsterStage.successAudio);
+        setMonsterMessage(monsterStage.successText);
         playOrSpeak(monsterStage.successAudio, monsterStage.lang);
         void triggerGameReward(`monster:${monsterStage.id}`);
       } else {
-        setMonsterMessage(`阿姆阿姆！「${food.label}」真好吃！还要吃 ${targetTotal - nextFed.length} 个！`);
+        setMonsterMessage(feedbackCopy.feedRight(food.label, targetTotal - nextFed.length));
         playOrSpeak(food.audioText, monsterStage.lang);
       }
     } else {
       setWrongFoodIds((prev) => [...prev, food.id]);
-      setMonsterMessage(`哎呀，「${food.label}」不是我想要吃的哦，不要气馁，换旁边那块试试！`);
+      setMonsterMessage(feedbackCopy.feedWrong(food.label));
       playOrSpeak(
         monsterStage.lang === "zh-CN" ? VOICE_LINES.retryEncourageZh2 : VOICE_LINES.retryEncourageEn2,
         monsterStage.lang
@@ -261,14 +266,14 @@ export default function ArcadeScreen({
     if (option === currentScene.correctAnswer) {
       setSceneSolved(true);
       setSceneFeedback({ ok: true, text: currentScene.successText });
-      playOrSpeak(VOICE_LINES.praiseZh3, "zh-CN");
+      playOrSpeak(en ? VOICE_LINES.praiseEn3 : VOICE_LINES.praiseZh3, en ? "en-US" : "zh-CN");
       if (sceneIdx + 1 >= currentQuest.scenes.length) {
         setQuestCompleted(true);
         void triggerGameReward(`quest:${currentQuest.id}`);
       }
     } else {
-      setSceneFeedback({ ok: false, text: `别着急，听小芽老师提示：${currentScene.hintText}` });
-      playOrSpeak(VOICE_LINES.retryEncourageZh1, "zh-CN");
+      setSceneFeedback({ ok: false, text: feedbackCopy.sceneWrong(currentScene.hintText) });
+      playOrSpeak(en ? TEACHER_RETRY_ENCOURAGE_EN[0] : VOICE_LINES.retryEncourageZh1, en ? "en-US" : "zh-CN");
     }
   }
 
@@ -286,7 +291,7 @@ export default function ArcadeScreen({
 
   return (
     <div className={`app-shell ${child.settings.highContrast ? "child-high-contrast" : ""} ${child.settings.largeText ? "child-large-text" : ""}`.trim()}>
-      <header className="session-header handwriting-header">
+      <header className="session-header handwriting-header arcade-header">
         <button className="quiet-button compact-button" type="button" onClick={onBack}>
           <ChevronLeft aria-hidden="true" />{en ? "Back" : "返回学习岛"}
         </button>
@@ -337,7 +342,7 @@ export default function ArcadeScreen({
         {activeGame === "memory-flip" ? (
           <section className="arcade-stage-card" data-testid="game-memory-flip">
             <div className="arcade-subdeck-bar">
-              {MEMORY_FLIP_DECKS.map((deck, idx) => (
+              {decks.map((deck, idx) => (
                 <button
                   key={deck.id}
                   type="button"
@@ -409,7 +414,7 @@ export default function ArcadeScreen({
                   <button
                     className="primary-button compact-button"
                     type="button"
-                    onClick={() => resetMemoryDeck((flipDeckIdx + 1) % MEMORY_FLIP_DECKS.length)}
+                    onClick={() => resetMemoryDeck((flipDeckIdx + 1) % decks.length)}
                   >
                     {en ? "Next set" : "挑战下一组"}<ChevronRight aria-hidden="true" />
                   </button>
@@ -423,7 +428,7 @@ export default function ArcadeScreen({
         {activeGame === "sorting-basket" ? (
           <section className="arcade-stage-card" data-testid="game-sorting-basket">
             <div className="arcade-subdeck-bar">
-              {SORTING_ROUNDS.map((round, idx) => (
+              {rounds.map((round, idx) => (
                 <button
                   key={round.id}
                   type="button"
@@ -499,7 +504,7 @@ export default function ArcadeScreen({
                   <button
                     className="primary-button compact-button"
                     type="button"
-                    onClick={() => resetSortingRound((sortRoundIdx + 1) % SORTING_ROUNDS.length)}
+                    onClick={() => resetSortingRound((sortRoundIdx + 1) % rounds.length)}
                   >
                     {en ? "Next court" : "换下一个球场"}<ChevronRight aria-hidden="true" />
                   </button>
@@ -519,7 +524,7 @@ export default function ArcadeScreen({
         {activeGame === "monster-feeder" ? (
           <section className="arcade-stage-card" data-testid="game-monster-feeder">
             <div className="arcade-subdeck-bar">
-              {MONSTER_STAGES.map((stage, idx) => (
+              {stages.map((stage, idx) => (
                 <button
                   key={stage.id}
                   type="button"
@@ -580,7 +585,7 @@ export default function ArcadeScreen({
               <div className="answer-feedback correct-feedback" data-testid="monster-feeder-victory">
                 <div className="feedback-title">
                   <Sparkles aria-hidden="true" />
-                  <span>{en ? "The monster is full!" : "小怪兽吃得饱饱的！"}{monsterStage.successAudio}</span>
+                  <span>{monsterStage.successText}</span>
                 </div>
                 <div className="dialog-actions" style={{ justifyContent: "center", marginTop: "0.5rem" }}>
                   <button className="quiet-button compact-button" type="button" onClick={() => resetMonsterStage(monsterStageIdx)}>
@@ -589,7 +594,7 @@ export default function ArcadeScreen({
                   <button
                     className="primary-button compact-button"
                     type="button"
-                    onClick={() => resetMonsterStage((monsterStageIdx + 1) % MONSTER_STAGES.length)}
+                    onClick={() => resetMonsterStage((monsterStageIdx + 1) % stages.length)}
                   >
                     {en ? "Next level" : "下一关"}<ChevronRight aria-hidden="true" />
                   </button>
@@ -603,7 +608,7 @@ export default function ArcadeScreen({
         {activeGame === "story-quest" ? (
           <section className="arcade-stage-card" data-testid="game-story-quest">
             <div className="arcade-subdeck-bar">
-              {STORY_QUESTS.map((q, idx) => (
+              {quests.map((q, idx) => (
                 <button
                   key={q.id}
                   type="button"
@@ -675,7 +680,7 @@ export default function ArcadeScreen({
                           <button
                             className="primary-button compact-button"
                             type="button"
-                            onClick={() => selectQuest((questIdx + 1) % STORY_QUESTS.length)}
+                            onClick={() => selectQuest((questIdx + 1) % quests.length)}
                           >
                             {en ? "Next storybook" : "读下一册绘本"}<ChevronRight aria-hidden="true" />
                           </button>

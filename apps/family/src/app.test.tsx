@@ -212,7 +212,7 @@ describe("family learning app", () => {
     fireEvent.click(screen.getByRole("button", { name: /小点/ }));
     expect(document.querySelectorAll("input, textarea, [contenteditable='true']")).toHaveLength(0);
 
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     expect(document.querySelectorAll("input, textarea, [contenteditable='true']")).toHaveLength(0);
   });
@@ -223,7 +223,7 @@ describe("family learning app", () => {
     fireEvent.click(screen.getByRole("button", { name: /小月/ }));
     expect(screen.getByRole("heading", { name: /小月/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /数学/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "华文 Mandarin" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "华文" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /英语/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /小芽写字工坊/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /写字练习/ })).not.toBeInTheDocument();
@@ -275,7 +275,7 @@ describe("family learning app", () => {
     render(<App />);
     await createFamilyWithChild("小思");
     fireEvent.click(screen.getByRole("button", { name: /小思/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
 
     let question = currentQuestion();
@@ -308,7 +308,7 @@ describe("family learning app", () => {
     render(<App />);
     await createFamilyWithChild("小图");
     fireEvent.click(screen.getByRole("button", { name: /小图/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     expect(screen.getByText("Math tool")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /Math tool:/ })).toBeInTheDocument();
@@ -322,7 +322,7 @@ describe("family learning app", () => {
     render(<App />);
     await createFamilyWithChild("小复");
     fireEvent.click(screen.getByRole("button", { name: /小复/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     await answerCurrentQuestion();
     expect(screen.getByTestId("answer-feedback").closest(".quiz-layout")).toHaveClass("is-feedback");
@@ -348,7 +348,7 @@ describe("family learning app", () => {
     fireEvent.click(screen.getByRole("button", { name: "打开家庭学习区" }));
     await waitFor(() => expect(screen.getByText("今天谁来学习？")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: /小芽/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
 
     expect(screen.getByText(/First time/)).toBeInTheDocument();
@@ -642,7 +642,7 @@ describe("family learning app", () => {
     render(<App />);
     await createFamilyWithChild("小安");
     fireEvent.click(screen.getByRole("button", { name: /小安/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: /Mathematics starting check/ })).toBeInTheDocument());
 
     for (let index = 0; index < 5; index += 1) {
@@ -654,7 +654,7 @@ describe("family learning app", () => {
     expect(saved.children[0].diagnostics.math).toBeDefined();
     expect(saved.children[0].attempts).toHaveLength(5);
     fireEvent.click(screen.getByRole("button", { name: "Back to learning" }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Mathematics practice" })).toBeInTheDocument());
   });
 
@@ -663,13 +663,13 @@ describe("family learning app", () => {
     await createFamilyWithChild("小芽");
     fireEvent.click(screen.getByRole("button", { name: /小芽/ }));
     expect(screen.getAllByText("先做 5 题，找找起点").length).toBeGreaterThanOrEqual(1);
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     await finishCurrentRound(5);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Mathematics starting check complete" })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Back to learning" }));
 
-    const mathCard = screen.getByRole("button", { name: "数学 Math" });
+    const mathCard = screen.getByRole("button", { name: "数学" });
     expect(mathCard).toHaveTextContent("先热身，再学 1 个新的");
     expect(mathCard).toHaveTextContent("现在在：");
     fireEvent.click(mathCard);
@@ -682,7 +682,7 @@ describe("family learning app", () => {
     await finishCurrentRound(8);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Mathematics practice complete" })).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Back to learning" }));
-    const completedMathCard = screen.getByRole("button", { name: "数学 Math" });
+    const completedMathCard = screen.getByRole("button", { name: "数学" });
     expect(completedMathCard).toHaveTextContent("今天完成了");
     expect(completedMathCard).not.toHaveTextContent(/本周|本週|隔天/);
     const saved = await savedHousehold();
@@ -698,7 +698,7 @@ describe("family learning app", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /小星/ }));
     expect(screen.getByRole("button", { name: "打开伙伴兑换商城" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     await finishCurrentRound();
 
@@ -775,7 +775,7 @@ describe("family learning app", () => {
     render(<App />);
     await createFamilyWithChild("小禾");
     fireEvent.click(screen.getByRole("button", { name: /小禾/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     expect(document.querySelector(".quiz-layout")).toHaveClass("quiz-match");
     const question = await answerCurrentQuestion(false);
@@ -822,7 +822,7 @@ describe("family learning app", () => {
     fireEvent.click(screen.getByRole("button", { name: "打开家庭学习区" }));
     await waitFor(() => expect(screen.getByText("今天谁来学习？")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: /小音/ }));
-    fireEvent.click(screen.getByRole("button", { name: "英语 English" }));
+    fireEvent.click(screen.getByRole("button", { name: "英语" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     const listeningQuestions = QUESTIONS.filter((question) => question.skillId === "english-listening" && question.kind === "choice" && question.audioOnly);
     expect(listeningQuestions).toHaveLength(19);
@@ -1012,7 +1012,7 @@ describe("family learning app", () => {
     const first = render(<App />);
     await createFamilyWithChild("小树");
     fireEvent.click(screen.getByRole("button", { name: /小树/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
     const prompt = screen.getByTestId("question-prompt").textContent;
     const question = await answerCurrentQuestion();
@@ -1025,7 +1025,7 @@ describe("family learning app", () => {
     fireEvent.click(screen.getByRole("button", { name: "打开家庭学习区" }));
     await waitFor(() => expect(screen.getByText("今天谁来学习？")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: /小树/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByText("1 / 5")).toBeInTheDocument());
     const resumed = screen.getByTestId("question-prompt").textContent;
     expect(resumed).not.toBe(prompt);
@@ -1037,7 +1037,7 @@ describe("family learning app", () => {
     render(<App />);
     await createFamilyWithChild("小芽");
     fireEvent.click(screen.getByRole("button", { name: /小芽/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
 
     for (let index = 0; index < 5; index += 1) {
@@ -1064,7 +1064,7 @@ describe("family learning app", () => {
     render(<App />);
     await createFamilyWithChild("小安");
     fireEvent.click(screen.getByRole("button", { name: /小安/ }));
-    fireEvent.click(screen.getByRole("button", { name: "数学 Math" }));
+    fireEvent.click(screen.getByRole("button", { name: "数学" }));
     await waitFor(() => expect(screen.getByTestId("question-prompt")).toBeInTheDocument());
 
     const question = currentQuestion();

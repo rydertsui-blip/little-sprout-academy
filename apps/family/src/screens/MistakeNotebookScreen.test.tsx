@@ -33,7 +33,7 @@ describe("MistakeNotebookScreen, A4 dynamic generator, enrichment tools & Streak
       />
     );
 
-    expect(screen.getByText("我的错题本与打印练习卷")).toBeInTheDocument();
+    expect(screen.getByText("错题本与打印字帖")).toBeInTheDocument();
     expect(screen.getByTestId("mistake-history-list")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("start-booster-btn"));
