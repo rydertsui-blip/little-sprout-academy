@@ -122,14 +122,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   event.respondWith((async () => {
+    // 音频播放器会发 Range 请求：命中已有完整缓存就整段返回，离线也能听；
+    // 只有完整的 200 响应才写缓存——206 分段响应写进 Cache 会直接抛错，
+    // 以前正是它把整段音频响应吞成网络错误（MEDIA_ERR_SRC_NOT_SUPPORTED）。
     const cached = await caches.match(event.request);
     if (cached) return cached;
     try {
       const response = await fetch(event.request);
-      if (response.ok && new URL(event.request.url).origin === location.origin) {
+      const sameOrigin = new URL(event.request.url).origin === location.origin;
+      if (sameOrigin && response.status === 200 && response.type !== "opaque") {
         const copy = response.clone();
         const cache = await caches.open(CACHE_NAME);
-        await cache.put(event.request, copy);
+        try {
+          await cache.put(event.request, copy);
+        } catch {
+          // 缓存写失败不该影响这次播放
+        }
       }
       return response;
     } catch {
