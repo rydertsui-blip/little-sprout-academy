@@ -10,20 +10,22 @@ import {
 import { TEACHER_PRAISE_ZH, VOICE_LINES } from "../content/audioAssets";
 import { playOrSpeak, stopAudio } from "../lib/audio";
 import type { ChildProfile } from "../lib/types";
+import type { Locale } from "../content/copy";
 
 interface ArcadeScreenProps {
   child: ChildProfile;
   initialGame?: ArcadeGameId;
+  locale?: Locale;
   onBack: () => void;
   onLock: () => void | Promise<void>;
   onCompleteGame?: (eventKey: string) => Promise<number>;
 }
 
-const GAME_TABS: Array<{ id: ArcadeGameId; label: string; badge: string; art: string; tint: string }> = [
-  { id: "memory-flip", label: "翻牌消消乐", badge: "记忆配对", art: "./assets/images/arcade-memory.svg", tint: "is-blue" },
-  { id: "sorting-basket", label: "分类投篮赛", badge: "反应归类", art: "./assets/images/arcade-basket.svg", tint: "is-yellow" },
-  { id: "monster-feeder", label: "喂饱小怪兽", badge: "趣味速算", art: "./assets/images/arcade-monster.svg", tint: "is-coral" },
-  { id: "story-quest", label: "互动绘本闯关", badge: "思维百科", art: "./assets/images/arcade-story.svg", tint: "is-leaf" },
+const GAME_TABS: Array<{ id: ArcadeGameId; label: string; labelEn: string; badge: string; badgeEn: string; art: string; tint: string }> = [
+  { id: "memory-flip", label: "翻牌消消乐", labelEn: "Memory match", badge: "记忆配对", badgeEn: "Memory", art: "./assets/images/arcade-memory.svg", tint: "is-blue" },
+  { id: "sorting-basket", label: "分类投篮赛", labelEn: "Sorting hoops", badge: "反应归类", badgeEn: "Sorting", art: "./assets/images/arcade-basket.svg", tint: "is-yellow" },
+  { id: "monster-feeder", label: "喂饱小怪兽", labelEn: "Monster", badge: "趣味速算", badgeEn: "Quick maths", art: "./assets/images/arcade-monster.svg", tint: "is-coral" },
+  { id: "story-quest", label: "互动绘本闯关", labelEn: "Story quest", badge: "思维百科", badgeEn: "Thinking", art: "./assets/images/arcade-story.svg", tint: "is-leaf" },
 ];
 
 interface FlipCard {
@@ -63,10 +65,12 @@ function buildDeckCards(deckIndex: number, cycle: number): FlipCard[] {
 export default function ArcadeScreen({
   child,
   initialGame = "memory-flip",
+  locale = "zh",
   onBack,
   onLock,
   onCompleteGame,
 }: ArcadeScreenProps) {
+  const en = locale === "en";
   const [activeGame, setActiveGame] = useState<ArcadeGameId>(initialGame);
   const [starsEarnedToast, setStarsEarnedToast] = useState<number | null>(null);
 
@@ -284,20 +288,20 @@ export default function ArcadeScreen({
     <div className={`app-shell ${child.settings.highContrast ? "child-high-contrast" : ""} ${child.settings.largeText ? "child-large-text" : ""}`.trim()}>
       <header className="session-header handwriting-header">
         <button className="quiet-button compact-button" type="button" onClick={onBack}>
-          <ChevronLeft aria-hidden="true" />返回学习岛
+          <ChevronLeft aria-hidden="true" />{en ? "Back" : "返回学习岛"}
         </button>
         <div>
-          <p className="eyebrow">{child.name} · 小芽游乐园（四大互动闯关游戏）</p>
-          <h1>边玩边学，动脑大闯关</h1>
+          <p className="eyebrow">{child.name} · {en ? "Sprout arcade (four mini-games)" : "小芽游乐园（四大互动闯关游戏）"}</p>
+          <h1>{en ? "Play, think and level up" : "边玩边学，动脑大闯关"}</h1>
         </div>
         <button className="quiet-button compact-button" type="button" onClick={() => void onLock()}>
-          <Lock aria-hidden="true" />退出并锁定
+          <Lock aria-hidden="true" />{en ? "Lock" : "退出并锁定"}
         </button>
       </header>
 
       <main className="arcade-shell" data-testid="arcade-screen">
         {/* Top Illustrated Game Mode Cards */}
-        <nav className="arcade-mode-grid" aria-label="选择游乐园游戏">
+        <nav className="arcade-mode-grid" aria-label={en ? "Choose an arcade game" : "选择游乐园游戏"}>
           {GAME_TABS.map((tab) => {
             const active = activeGame === tab.id;
             return (
@@ -312,8 +316,8 @@ export default function ArcadeScreen({
                   <img src={tab.art} alt="" />
                 </div>
                 <div className="arcade-mode-copy">
-                  <small>{tab.badge}</small>
-                  <strong>{tab.label}</strong>
+                  <small>{en ? tab.badgeEn : tab.badge}</small>
+                  <strong>{en ? tab.labelEn : tab.label}</strong>
                 </div>
               </button>
             );
@@ -324,7 +328,7 @@ export default function ArcadeScreen({
           <div className="answer-feedback correct-feedback" role="status" data-testid="arcade-star-toast">
             <div className="feedback-title">
               <Star aria-hidden="true" />
-              <span>恭喜闯关成功！获得 +{starsEarnedToast} 颗成长星！</span>
+              <span>{en ? `Level cleared! +${starsEarnedToast} growth stars!` : `恭喜闯关成功！获得 +${starsEarnedToast} 颗成长星！`}</span>
             </div>
           </div>
         ) : null}
@@ -349,14 +353,14 @@ export default function ArcadeScreen({
               <img src="./assets/images/arcade-memory.svg" alt="" aria-hidden="true" />
               <div>
                 <strong>{flipDeck.title}</strong>
-                <p>{flipDeck.subtitle} · 已配对 {matchedPairIds.length} / {flipDeck.pairs.length} 对 · 翻牌 {flipMoves} 次</p>
+                <p>{flipDeck.subtitle} · {en ? `matched ${matchedPairIds.length} / ${flipDeck.pairs.length} · ${flipMoves} flips` : `已配对 ${matchedPairIds.length} / ${flipDeck.pairs.length} 对 · 翻牌 ${flipMoves} 次`}</p>
               </div>
               <button
                 type="button"
                 className="quiet-button compact-button"
                 onClick={() => playOrSpeak(flipDeck.introAudio, "zh-CN")}
               >
-                <Volume2 aria-hidden="true" />规则
+                <Volume2 aria-hidden="true" />{en ? "Rules" : "规则"}
               </button>
             </div>
 
@@ -374,17 +378,17 @@ export default function ArcadeScreen({
                     className={`arcade-flip-card ${isMatched ? "is-matched" : isFlipped ? "is-flipped" : "is-facedown"}`}
                     onClick={() => handleCardFlip(card)}
                     disabled={isMatched}
-                    aria-label={faceUp ? card.text : "翻开卡片"}
+                    aria-label={faceUp ? card.text : (en ? "Flip card" : "翻开卡片")}
                   >
                     {faceUp ? (
                       <div className="arcade-flip-face">
                         <strong>{card.text}</strong>
-                        {isMatched ? <span className="arcade-match-badge"><Check aria-hidden="true" />配对成功</span> : null}
+                        {isMatched ? <span className="arcade-match-badge"><Check aria-hidden="true" />{en ? "Matched" : "配对成功"}</span> : null}
                       </div>
                     ) : (
                       <div className="arcade-flip-back">
                         <span className="arcade-flip-star">★</span>
-                        <small>点我翻牌</small>
+                        <small>{en ? "Tap to flip" : "点我翻牌"}</small>
                       </div>
                     )}
                   </button>
@@ -396,18 +400,18 @@ export default function ArcadeScreen({
               <div className="answer-feedback correct-feedback" data-testid="memory-flip-victory">
                 <div className="feedback-title">
                   <Trophy aria-hidden="true" />
-                  <span>太厉害啦！{flipDeck.title} 全部配对成功！</span>
+                  <span>{en ? `Amazing! All of ${flipDeck.title} matched!` : `太厉害啦！${flipDeck.title} 全部配对成功！`}</span>
                 </div>
                 <div className="dialog-actions" style={{ justifyContent: "center", marginTop: "0.5rem" }}>
                   <button className="quiet-button compact-button" type="button" onClick={() => resetMemoryDeck(flipDeckIdx)}>
-                    <RotateCcw aria-hidden="true" />再玩一局
+                    <RotateCcw aria-hidden="true" />{en ? "Play again" : "再玩一局"}
                   </button>
                   <button
                     className="primary-button compact-button"
                     type="button"
                     onClick={() => resetMemoryDeck((flipDeckIdx + 1) % MEMORY_FLIP_DECKS.length)}
                   >
-                    挑战下一组<ChevronRight aria-hidden="true" />
+                    {en ? "Next set" : "挑战下一组"}<ChevronRight aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -435,10 +439,10 @@ export default function ArcadeScreen({
               <img src="./assets/images/arcade-basket.svg" alt="" aria-hidden="true" />
               <div>
                 <strong>{sortRound.title}</strong>
-                <p>第 {Math.min(sortItemIdx + 1, sortRound.items.length)} / {sortRound.items.length} 球 · 连击 x{sortStreak}</p>
+                <p>{en ? `Ball ${Math.min(sortItemIdx + 1, sortRound.items.length)} / ${sortRound.items.length} · streak x${sortStreak}` : `第 ${Math.min(sortItemIdx + 1, sortRound.items.length)} / ${sortRound.items.length} 球 · 连击 x${sortStreak}`}</p>
               </div>
               <span className="arcade-streak-pill">
-                <Flame aria-hidden="true" /> 连击 x{sortStreak}
+                <Flame aria-hidden="true" /> {en ? `Streak x${sortStreak}` : `连击 x${sortStreak}`}
               </span>
             </div>
 
@@ -453,7 +457,7 @@ export default function ArcadeScreen({
                     className="quiet-button compact-button"
                     onClick={() => playOrSpeak(currentSortItem.audioText, currentSortItem.lang)}
                   >
-                    <Volume2 aria-hidden="true" />听一听这颗球
+                    <Volume2 aria-hidden="true" />{en ? "Hear this ball" : "听一听这颗球"}
                   </button>
                 </div>
 
@@ -467,7 +471,7 @@ export default function ArcadeScreen({
                     <img src="./assets/images/arcade-basket.svg" alt="" aria-hidden="true" />
                     <strong>{sortRound.leftBasketTitle}</strong>
                     <small>{sortRound.leftBasketHint}</small>
-                    <span className="arcade-shoot-tag">点此投篮</span>
+                    <span className="arcade-shoot-tag">{en ? "Shoot here" : "点此投篮"}</span>
                   </button>
                   <button
                     type="button"
@@ -478,7 +482,7 @@ export default function ArcadeScreen({
                     <img src="./assets/images/arcade-basket.svg" alt="" aria-hidden="true" />
                     <strong>{sortRound.rightBasketTitle}</strong>
                     <small>{sortRound.rightBasketHint}</small>
-                    <span className="arcade-shoot-tag">点此投篮</span>
+                    <span className="arcade-shoot-tag">{en ? "Shoot here" : "点此投篮"}</span>
                   </button>
                 </div>
               </div>
@@ -486,18 +490,18 @@ export default function ArcadeScreen({
               <div className="answer-feedback correct-feedback" data-testid="sorting-basket-victory">
                 <div className="feedback-title">
                   <Trophy aria-hidden="true" />
-                  <span>神投手！{sortRound.title} 全部投进正确篮筐啦！</span>
+                  <span>{en ? `Sharp shooter! All of ${sortRound.title} went into the right hoop!` : `神投手！${sortRound.title} 全部投进正确篮筐啦！`}</span>
                 </div>
                 <div className="dialog-actions" style={{ justifyContent: "center", marginTop: "0.5rem" }}>
                   <button className="quiet-button compact-button" type="button" onClick={() => resetSortingRound(sortRoundIdx)}>
-                    <RotateCcw aria-hidden="true" />再投一轮
+                    <RotateCcw aria-hidden="true" />{en ? "Play again" : "再投一轮"}
                   </button>
                   <button
                     className="primary-button compact-button"
                     type="button"
                     onClick={() => resetSortingRound((sortRoundIdx + 1) % SORTING_ROUNDS.length)}
                   >
-                    换下一个球场<ChevronRight aria-hidden="true" />
+                    {en ? "Next court" : "换下一个球场"}<ChevronRight aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -530,15 +534,15 @@ export default function ArcadeScreen({
             <div className="arcade-monster-stage">
               <div className="arcade-monster-character">
                 <img src="./assets/images/arcade-monster.svg" alt="" />
-                <div className="arcade-monster-meter" aria-label="小怪兽饱腹度">
-                  <span>饱腹度 {fedFoodIds.length} / {monsterTargetCount}</span>
+                <div className="arcade-monster-meter" aria-label={en ? "Monster fullness" : "小怪兽饱腹度"}>
+                  <span>{en ? `Fullness ${fedFoodIds.length} / ${monsterTargetCount}` : `饱腹度 ${fedFoodIds.length} / ${monsterTargetCount}`}</span>
                   <div>
                     <i style={{ width: `${(fedFoodIds.length / monsterTargetCount) * 100}%` }} />
                   </div>
                 </div>
               </div>
               <div className="arcade-monster-bubble">
-                <small>贪吃小怪兽 · {monsterStage.title}</small>
+                <small>{en ? "Hungry monster" : "贪吃小怪兽"} · {monsterStage.title}</small>
                 <strong>{monsterMessage || monsterStage.cravingText}</strong>
                 <button
                   type="button"
@@ -546,7 +550,7 @@ export default function ArcadeScreen({
                   onClick={() => playOrSpeak(monsterStage.cravingAudio, monsterStage.lang)}
                 >
                   <Volume2 aria-hidden="true" />
-                  <span>再听一次小怪兽想吃什么</span>
+                  <span>{en ? "Hear again what the monster wants" : "再听一次小怪兽想吃什么"}</span>
                 </button>
               </div>
             </div>
@@ -566,7 +570,7 @@ export default function ArcadeScreen({
                   >
                     <span className="arcade-food-icon" aria-hidden="true">🍪</span>
                     <strong>{food.label}</strong>
-                    <small>{isFed ? "吃进肚子啦！" : isWrong ? "不合胃口" : "点我喂食"}</small>
+                    <small>{isFed ? (en ? "Yum!" : "吃进肚子啦！") : isWrong ? (en ? "Not this one" : "不合胃口") : (en ? "Tap to feed" : "点我喂食")}</small>
                   </button>
                 );
               })}
@@ -576,18 +580,18 @@ export default function ArcadeScreen({
               <div className="answer-feedback correct-feedback" data-testid="monster-feeder-victory">
                 <div className="feedback-title">
                   <Sparkles aria-hidden="true" />
-                  <span>小怪兽吃得饱饱的！{monsterStage.successAudio}</span>
+                  <span>{en ? "The monster is full!" : "小怪兽吃得饱饱的！"}{monsterStage.successAudio}</span>
                 </div>
                 <div className="dialog-actions" style={{ justifyContent: "center", marginTop: "0.5rem" }}>
                   <button className="quiet-button compact-button" type="button" onClick={() => resetMonsterStage(monsterStageIdx)}>
-                    <RotateCcw aria-hidden="true" />再喂一次
+                    <RotateCcw aria-hidden="true" />{en ? "Feed again" : "再喂一次"}
                   </button>
                   <button
                     className="primary-button compact-button"
                     type="button"
                     onClick={() => resetMonsterStage((monsterStageIdx + 1) % MONSTER_STAGES.length)}
                   >
-                    下一关<ChevronRight aria-hidden="true" />
+                    {en ? "Next level" : "下一关"}<ChevronRight aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -612,7 +616,7 @@ export default function ArcadeScreen({
               ))}
             </div>
 
-            <div className="arcade-scene-steps" aria-label="绘本章节进度">
+            <div className="arcade-scene-steps" aria-label={en ? "Story chapter progress" : "绘本章节进度"}>
               {currentQuest.scenes.map((sc, idx) => (
                 <span
                   key={sc.id}
@@ -637,12 +641,12 @@ export default function ArcadeScreen({
                   className="quiet-button compact-button"
                   onClick={() => playOrSpeak(currentScene.storyAudio, "zh-CN")}
                 >
-                  <Volume2 aria-hidden="true" />听小芽老师讲这一幕故事
+                  <Volume2 aria-hidden="true" />{en ? "Hear this scene" : "听小芽老师讲这一幕故事"}
                 </button>
               </div>
 
               <div className="arcade-story-page is-right-page">
-                <span className="eyebrow">闯关小机关 · 第 {sceneIdx + 1} / {currentQuest.scenes.length} 幕</span>
+                <span className="eyebrow">{en ? `Story checkpoint · scene ${sceneIdx + 1} / ${currentQuest.scenes.length}` : `闯关小机关 · 第 ${sceneIdx + 1} / ${currentQuest.scenes.length} 幕`}</span>
                 <h3>{currentScene.questionText}</h3>
                 <div className="answer-grid">
                   {currentScene.options.map((option) => (
@@ -665,7 +669,7 @@ export default function ArcadeScreen({
                       <div className="dialog-actions" style={{ justifyContent: "center", marginTop: "0.75rem" }}>
                         {sceneIdx + 1 < currentQuest.scenes.length ? (
                           <button className="primary-button compact-button" type="button" onClick={advanceStoryScene}>
-                            进入下一幕故事<ChevronRight aria-hidden="true" />
+                            {en ? "Next scene" : "进入下一幕故事"}<ChevronRight aria-hidden="true" />
                           </button>
                         ) : (
                           <button
@@ -673,7 +677,7 @@ export default function ArcadeScreen({
                             type="button"
                             onClick={() => selectQuest((questIdx + 1) % STORY_QUESTS.length)}
                           >
-                            读下一册绘本<ChevronRight aria-hidden="true" />
+                            {en ? "Next storybook" : "读下一册绘本"}<ChevronRight aria-hidden="true" />
                           </button>
                         )}
                       </div>

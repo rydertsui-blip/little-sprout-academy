@@ -76,8 +76,8 @@ describe("MistakeNotebookScreen, A4 dynamic generator, enrichment tools & Streak
     );
 
     expect(screen.getByRole("tab", { name: /华文米字格/ })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(screen.getByRole("tab", { name: /英文四线三格 A-Z 与单词/ }));
-    expect(screen.getByRole("tab", { name: /英文四线三格 A-Z 与单词/ })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: /英文四线三格/ }));
+    expect(screen.getByRole("tab", { name: /英文四线三格/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("english-four-line-canvas")).toBeInTheDocument();
 
     for (let step = 0; step < 6; step += 1) {

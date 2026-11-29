@@ -673,15 +673,15 @@ export default function App() {
   }
 
   if (screen === "handwriting" && activeChild) {
-    return <>{storageBanner}<HandwritingScreen child={activeChild} onBack={() => setScreen("child")} onLock={lockHousehold} onRecord={recordHandwriting} /></>;
+    return <>{storageBanner}<HandwritingScreen child={activeChild} locale={systemLocale} onBack={() => setScreen("child")} onLock={lockHousehold} onRecord={recordHandwriting} /></>;
   }
 
   if (screen === "speaking" && activeChild) {
-    return <>{storageBanner}<SpeakingScreen child={activeChild} onBack={() => setScreen("child")} onLock={lockHousehold} /></>;
+    return <>{storageBanner}<SpeakingScreen child={activeChild} locale={systemLocale} onBack={() => setScreen("child")} onLock={lockHousehold} /></>;
   }
 
   if (screen === "arcade" && activeChild) {
-    return <>{storageBanner}<ArcadeScreen child={activeChild} onBack={() => setScreen("child")} onLock={lockHousehold} onCompleteGame={recordArcadeReward} /></>;
+    return <>{storageBanner}<ArcadeScreen child={activeChild} locale={systemLocale} onBack={() => setScreen("child")} onLock={lockHousehold} onCompleteGame={recordArcadeReward} /></>;
   }
 
   if (screen === "storybooks" && activeChild) {
@@ -689,7 +689,7 @@ export default function App() {
   }
 
   if (screen === "notebook" && activeChild) {
-    return <>{storageBanner}<MistakeNotebookScreen child={activeChild} initialTab={notebookTab} onBack={() => setScreen("child")} onLock={lockHousehold} onStartBooster={(subject, ids) => void startBoosterSession(subject, ids)} /></>;
+    return <>{storageBanner}<MistakeNotebookScreen child={activeChild} locale={systemLocale} initialTab={notebookTab} onBack={() => setScreen("child")} onLock={lockHousehold} onStartBooster={(subject, ids) => void startBoosterSession(subject, ids)} /></>;
   }
 
   if (screen === "companions" && activeChild) {
@@ -782,7 +782,14 @@ export default function App() {
   const homeInsight = activeChild
     ? buildChildInsights(activeChild).sort((a, b) => ({ "review-due": 0, "prerequisite-gap": 1, "weak-skill": 2, "new-skill": 3 }[a.reason] - { "review-due": 0, "prerequisite-gap": 1, "weak-skill": 2, "new-skill": 3 }[b.reason]))[0]
     : null;
-  const homeSubject = homeInsight?.subject ?? "math";
+  const homeInsightSubject = homeInsight?.subject ?? "math";
+  const todayDoneSubjects = activeChild
+    ? subjectCards.map((card) => card.subject).filter((subject) => buildSubjectProgressView(activeChild, subject).todayCompleted)
+    : [];
+  const nextUndoneSubject = activeChild
+    ? subjectCards.map((card) => card.subject).find((subject) => !todayDoneSubjects.includes(subject))
+    : undefined;
+  const homeSubject = todayDoneSubjects.includes(homeInsightSubject) && nextUndoneSubject ? nextUndoneSubject : homeInsightSubject;
   const homeSession = activeChild?.activeSessions[homeSubject];
   const defaultHomeLength = activeChild?.diagnostics[homeSubject] ? (activeChild?.settings.sessionLength ?? 8) : DIAGNOSTIC_MAX_QUESTIONS;
   const homeRemaining = Math.max(1, (homeSession?.length ?? defaultHomeLength) - (homeSession?.attempts.length ?? 0));
@@ -1177,7 +1184,7 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
 
   useEffect(() => {
     if (!feedback || !feedbackRef.current || typeof feedbackRef.current.scrollIntoView !== "function") return;
-    feedbackRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    feedbackRef.current.scrollIntoView({ behavior: "auto", block: "end" });
   }, [feedback]);
 
   useEffect(() => {
@@ -1260,7 +1267,7 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
         <div className="quiz-skill-chip">{subjectName(question.subject, locale)}<span>{skillTitle(question.skillId, locale)}</span></div>
         <button className={`audio-button ${question.audioOnly ? "is-game-listen" : ""} ${questionAudioStatus ? `is-${questionAudioStatus}` : ""}`} type="button" onClick={() => playQuizAudio("question", preAnswerAudio(question), language)} aria-label={questionAudioStatus === "playing" ? copy.session.audioPlaying : questionAudioStatus === "error" ? copy.session.audioError : question.audioOnly ? copy.session.listenSound : copy.session.listenQuestion}><Headphones aria-hidden="true" /><span>{audioTextFor("question", question.audioOnly ? copy.session.listenSound : copy.session.listenQuestion)}</span></button>
         {teach ? (
-          <details className="skill-teach" open>
+          <details className="skill-teach">
             <summary>{copy.session.teachSummary}<small className="skill-teach-toggle">{copy.session.teachToggle}</small></summary>
             <div className="skill-teach-body">
               <strong>{teach.title}</strong>
@@ -1457,6 +1464,7 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
   const [showAddChild, setShowAddChild] = useState(false);
   const [editingChild, setEditingChild] = useState<ChildProfile | null>(null);
   const [storageHealth, setStorageHealth] = useState<StorageHealth | null>(null);
+  const [storageNotice, setStorageNotice] = useState("");
   const now = new Date();
 
   useEffect(() => {
@@ -1561,8 +1569,9 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
   }
 
   async function persistStorage() {
-    await requestPersistentStorage();
+    const granted = await requestPersistentStorage();
     setStorageHealth(await getStorageHealth());
+    setStorageNotice(granted ? copy.parent.persistDone : copy.parent.persistUnsupported);
   }
 
   return (
@@ -1591,6 +1600,7 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
                   <span>{copy.parent.storageLocal(formatBytes(storageHealth.localBytes))}</span>
                   {storageHealth.usageRatio !== null && storageHealth.usageRatio >= 0.8 ? <strong>{copy.parent.storageWarning}</strong> : null}
                   {storageHealth.persisted === false ? <button className="quiet-button compact-button" type="button" onClick={() => void persistStorage()}>{copy.parent.persistStorage}</button> : null}
+                  {storageNotice ? <span className="storage-note">{storageNotice}</span> : null}
                 </div>
               ) : null}
             </div>

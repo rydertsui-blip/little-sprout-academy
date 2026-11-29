@@ -257,7 +257,7 @@ export const MONSTER_STAGES: MonsterStage[] = [
   },
   {
     id: "monster-english-past",
-    title: "第四关：英语过去时糖果（Past Tense）",
+    title: "第四关：英语过去时糖果",
     cravingText: "Yummy! Please feed me 3 English PAST TENSE verbs (表示过去发生动作的词)!",
     cravingAudio: "Please feed me three English past tense verbs!",
     lang: "en-US",

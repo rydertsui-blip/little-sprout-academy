@@ -296,7 +296,7 @@ export default function StorybookScreen({
                     <strong>{book.title}</strong>
                     <span className="storybook-open-cta">
                       <BookOpen aria-hidden="true" />
-                      {en ? `Read ${book.pages.length} Pages` : `翻开阅读（共 ${book.pages.length} 页）`}
+                      {isDone ? (en ? `Read again (${book.pages.length} pages)` : `再读一遍（共 ${book.pages.length} 页）`) : (en ? `Read ${book.pages.length} Pages` : `翻开阅读（共 ${book.pages.length} 页）`)}
                     </span>
                   </div>
                 </button>
@@ -345,7 +345,7 @@ export default function StorybookScreen({
                         <div className="storybook-sentence-main">
                           <Volume2 aria-hidden="true" className="sentence-audio-icon" />
                           <div>
-                            {sentence.subtext ? <small className="sentence-subtext">{sentence.subtext.replace(/[，。！？,.;!?]\s*$/, "")}</small> : null}
+                            {sentence.subtext ? <small className="sentence-subtext">{sentence.subtext.replace(/\s+([，。！？、；：])/g, "$1").replace(/[，。！？,.;!?]\s*$/, "")}</small> : null}
                             <strong className="sentence-text">{sentence.text}</strong>
                           </div>
                         </div>
@@ -370,7 +370,7 @@ export default function StorybookScreen({
                       >
                         <strong>{kw.word}</strong>
                         <em>{kw.phonetic}</em>
-                        <small>{kw.meaning}</small>
+                        {kw.meaning && !(kw.audioLanguage?.startsWith("en") && /[\u4e00-\u9fff]/.test(kw.meaning)) ? <small>{kw.meaning}</small> : null}
                       </button>
                     ))}
                   </div>

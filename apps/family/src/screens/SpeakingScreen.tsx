@@ -3,6 +3,7 @@ import { pinyin } from "pinyin-pro";
 import { useEffect, useRef, useState } from "react";
 import { VOICE_LINES } from "../content/audioAssets";
 import { SPEAKING_PROMPTS, type SpeakingPrompt } from "../content/speaking";
+import type { Locale } from "../content/copy";
 import { playOrSpeak, stopAudio } from "../lib/audio";
 import type { ChildProfile } from "../lib/types";
 
@@ -10,16 +11,17 @@ type RecordingState = "idle" | "requesting" | "recording" | "recorded" | "playin
 type SpeakingCategory = NonNullable<(typeof SPEAKING_PROMPTS)[number]["category"]>;
 type SpeakingGrade = "great" | "retry" | null;
 
-const DECKS: Array<{ category: SpeakingCategory; label: string }> = [
-  { category: "word", label: "词语" },
-  { category: "organize", label: "看图说两句" },
-  { category: "read-aloud", label: "朗读" },
-  { category: "speaking-purpose", label: "情境开口" }
+const DECKS: Array<{ category: SpeakingCategory; label: string; labelEn: string }> = [
+  { category: "word", label: "词语", labelEn: "Words" },
+  { category: "organize", label: "看图说两句", labelEn: "Picture talk" },
+  { category: "read-aloud", label: "朗读", labelEn: "Read aloud" },
+  { category: "speaking-purpose", label: "情境开口", labelEn: "Role-play" }
 ];
 
 interface SpeakingScreenProps {
   child: ChildProfile;
   subject?: "mandarin" | "english";
+  locale?: Locale;
   onBack: () => void;
   onLock: () => void | Promise<void>;
 }
@@ -128,7 +130,8 @@ export function evaluateSpokenTranscript(
   };
 }
 
-export default function SpeakingScreen({ child, subject, onBack, onLock }: SpeakingScreenProps) {
+export default function SpeakingScreen({ child, subject, locale = "zh", onBack, onLock }: SpeakingScreenProps) {
+  const en = locale === "en";
   const prompts = subject
     ? SPEAKING_PROMPTS.filter((item) => item.language === (subject === "mandarin" ? "zh-CN" : "en-US"))
     : SPEAKING_PROMPTS;
@@ -161,13 +164,13 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
   const category = prompt.category ?? "word";
   const categoryLabel =
     category === "organize"
-      ? "看图说两句"
+      ? (en ? "Picture talk" : "看图说两句")
       : category === "read-aloud"
-        ? "朗读小游戏"
+        ? (en ? "Read-aloud game" : "朗读小游戏")
         : category === "speaking-purpose"
-          ? "情境开口"
+          ? (en ? "Role-play" : "情境开口")
           : prompt.language === "zh-CN"
-            ? "词语跟读"
+            ? (en ? "Word repeat" : "词语跟读")
             : "English speaking";
   const longText = category === "read-aloud" || category === "speaking-purpose";
 
@@ -356,7 +359,7 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
     setError("");
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setState("error");
-      setError("这台装置暂时不能录音。可以先听示范，再跟着读。");
+      setError(en ? "This device cannot record. Listen to the demo and repeat after it." : "这台装置暂时不能录音。可以先听示范，再跟着读。");
       return;
     }
     setState("requesting");
@@ -387,7 +390,7 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
         stopStream();
         if (blob.size === 0) {
           setState("error");
-          setError("没有录到声音，不要气馁，点一下麦克风再大声说一次吧！");
+          setError(en ? "No voice captured — tap the mic and speak up once more!" : "没有录到声音，不要气馁，点一下麦克风再大声说一次吧！");
           playOrSpeak(VOICE_LINES.speakingEncourageZh, "zh-CN");
           return;
         }
@@ -419,7 +422,7 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
       if (token !== requestTokenRef.current) return;
       stopStream();
       setState("error");
-      setError("没有麦克风权限。请家长允许麦克风，或者先只跟读示范。");
+      setError(en ? "Microphone permission is off. Ask a parent to allow it, or just repeat the demo." : "没有麦克风权限。请家长允许麦克风，或者先只跟读示范。");
     }
   }
 
@@ -457,7 +460,7 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
       player.onended = () => setState("recorded");
     } catch {
       setState("error");
-      setError("录音无法回放，请再录一次。");
+      setError(en ? "Could not play the recording. Please record again." : "录音无法回放，请再录一次。");
     }
   }
 
@@ -477,25 +480,25 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
 
   const primaryLabel =
     state === "recording"
-      ? "停止录音"
+      ? (en ? "Stop recording" : "停止录音")
       : state === "recorded"
-        ? "听自己"
+        ? (en ? "Listen back" : "听自己")
         : state === "playing"
-          ? "正在播放…"
+          ? (en ? "Playing…" : "正在播放…")
           : state === "requesting"
-            ? "正在打开麦克风…"
-            : "开始说";
+            ? (en ? "Opening microphone…" : "正在打开麦克风…")
+            : (en ? "Start speaking" : "开始说");
 
   const teacherMessage =
     state === "recording"
-      ? "小芽老师在听呢，大声说出来，说完停一下就会自动完成哦！"
+      ? (en ? "Sprout is listening — speak up, pause when done and it finishes by itself!" : "小芽老师在听呢，大声说出来，说完停一下就会自动完成哦！")
       : state === "recorded"
-        ? gradeFeedback || "录好了，按一下听听自己的声音，或者直接进下一题！"
+        ? gradeFeedback || (en ? "Recorded — tap to hear yourself, or go to the next one!" : "录好了，按一下听听自己的声音，或者直接进下一题！")
         : state === "playing"
-          ? "正在播放你刚才的声音，真好听！"
+          ? (en ? "Playing your recording — sounds lovely!" : "正在播放你刚才的声音，真好听！")
           : state === "error"
             ? error
-            : "先听小芽老师读一遍，再点大麦克风开口跟读（说完会自动停哦）。";
+            : (en ? "Listen to Sprout once, then tap the big mic and repeat. It stops when you pause." : "先听小芽老师读一遍，再点大麦克风开口跟读（说完会自动停哦）。");
 
   const completedInCategory = prompts.filter((p) => (p.category ?? "word") === category && completedIds[p.id]).length;
   const totalInCategory = prompts.filter((p) => (p.category ?? "word") === category).length;
@@ -503,13 +506,13 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
   return (
     <div className={`app-shell ${child.settings.highContrast ? "child-high-contrast" : ""} ${child.settings.largeText ? "child-large-text" : ""}`.trim()}>
       <header className="session-header handwriting-header">
-        <button className="quiet-button compact-button" type="button" onClick={onBack}><ChevronLeft aria-hidden="true" />返回</button>
-        <div><p className="eyebrow">{child.name} · 小芽口说（共 {prompts.length} 题）</p><h1>听一听，大声跟着说</h1></div>
-        <button className="quiet-button compact-button" type="button" onClick={() => void onLock()}><Lock aria-hidden="true" />退出并锁定</button>
+        <button className="quiet-button compact-button" type="button" onClick={onBack}><ChevronLeft aria-hidden="true" />{en ? "Back" : "返回"}</button>
+        <div><p className="eyebrow">{child.name} · {en ? `Sprout speaking (${prompts.length} prompts)` : `小芽口说（共 ${prompts.length} 题）`}</p><h1>{en ? "Listen, then speak up" : "听一听，大声跟着说"}</h1></div>
+        <button className="quiet-button compact-button" type="button" onClick={() => void onLock()}><Lock aria-hidden="true" />{en ? "Lock" : "退出并锁定"}</button>
       </header>
 
       <main className="speaking-screen">
-        <nav className="speaking-decks" aria-label="选择声音游戏">
+        <nav className="speaking-decks" aria-label={en ? "Choose a speaking game" : "选择声音游戏"}>
           {DECKS.map((deck) => (
             <button
               key={deck.category}
@@ -518,47 +521,47 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
               aria-pressed={category === deck.category}
               onClick={() => selectDeck(deck.category)}
             >
-              {deck.label}
+              {en ? deck.labelEn : deck.label}
             </button>
           ))}
           <button
-            className={`speaking-deck ${autoHandsFree ? "is-active" : ""}`}
+            className={`speaking-deck is-auto ${autoHandsFree ? "is-active" : ""}`}
             type="button"
             onClick={() => setAutoHandsFree((v) => !v)}
-            title="开启后点听示范结束会自动打开麦克风，说完自动停"
+            title={en ? "After the demo, the mic opens automatically and stops when you pause" : "开启后点听示范结束会自动打开麦克风，说完自动停"}
           >
             <Sparkles aria-hidden="true" />
-            {autoHandsFree ? "免按键自动听读：开" : "免按键自动听读：关"}
+            {autoHandsFree ? (en ? "Hands-free listen: on" : "免按键自动听读：开") : (en ? "Hands-free listen: off" : "免按键自动听读：关")}
           </button>
         </nav>
 
         <section className={`teacher-command speaking-teacher ${state}`}>
           <div className="teacher-mascot" aria-hidden="true"><img src="./assets/images/sprout-teacher.png" alt="" /><i /><i /><i /></div>
           <div className="teacher-bubble">
-            <small>小芽老师 · 本组已完成 {completedInCategory} / {totalInCategory}</small>
+            <small>{en ? `Sprout · ${completedInCategory} / ${totalInCategory} done in this set` : `小芽老师 · 本组已完成 ${completedInCategory} / ${totalInCategory}`}</small>
             <strong>{teacherMessage}</strong>
             <button
               className={`audio-button ${demoState ? `is-${demoState}` : ""}`}
               type="button"
               onClick={() => playDemonstration(true)}
-              aria-label={demoState === "playing" ? "播放中" : demoState === "error" ? "再点一次" : `听示范 ${prompt.display}`}
+              aria-label={demoState === "playing" ? (en ? "Playing" : "播放中") : demoState === "error" ? (en ? "Try again" : "再点一次") : (en ? `Hear demo ${prompt.display}` : `听示范 ${prompt.display}`)}
               disabled={state === "recording" || state === "requesting"}
             >
               <Volume2 aria-hidden="true" />
-              <span>{demoState === "playing" ? "老师示范中…" : "听老师读 + 自动跟读"}</span>
+              <span>{demoState === "playing" ? (en ? "Teacher demo…" : "老师示范中…") : (en ? "Hear demo + auto-repeat" : "听老师读 + 自动跟读")}</span>
             </button>
           </div>
           <div className="speaking-teacher-art" aria-hidden="true"><img src="./assets/images/scene-speaking.png" alt="" /></div>
         </section>
 
         <section className={`speaking-card ${longText ? "is-long-text" : ""}`}>
-          <p className="eyebrow">{categoryLabel} · 第 {(index % prompts.length) + 1} / {prompts.length} 题</p>
+          <p className="eyebrow">{categoryLabel} · {en ? `Prompt ${(index % prompts.length) + 1} / ${prompts.length}` : `第 ${(index % prompts.length) + 1} / ${prompts.length} 题`}</p>
           {prompt.image ? <img className="speaking-image" src={`./assets/images/${prompt.image}.png`} alt="" /> : null}
           <h2>{prompt.display}</h2>
           {(() => {
             const isZhPrompt = prompt.language === "zh-CN";
             const gloss = isZhPrompt
-              ? prompt.translation.split("·").map((part) => part.trim()).filter((part) => /[\u4e00-\u9fff]/.test(part)).pop() ?? ""
+              ? prompt.translation.split("·").map((part) => part.trim()).filter((part) => en ? !/[\u4e00-\u9fff]/.test(part) : /[\u4e00-\u9fff]/.test(part)).pop() ?? ""
               : prompt.translation;
             return gloss ? <p className="speaking-translation">{gloss}</p> : null;
           })()}
@@ -573,7 +576,7 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
 
           {state === "recording" ? (
             <small className="speaking-vad-hint" data-testid="speaking-vad-hint">
-              正在收音（音量 {volumeLevel}%）· 说完停顿 1 秒会自动完成
+              {en ? `Listening (volume ${volumeLevel}%) · pause for 1s to finish` : `正在收音（音量 ${volumeLevel}%）· 说完停顿 1 秒会自动完成`}
             </small>
           ) : null}
 
@@ -585,10 +588,10 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
               style={{ marginTop: "0.75rem", marginBottom: "0.75rem" }}
             >
               <div className="feedback-title">
-                {grade === "great" ? <><Star aria-hidden="true" /><Check aria-hidden="true" />读得真棒！</> : <><Volume2 aria-hidden="true" />再大声试一次吧！</>}
+                {grade === "great" ? <><Star aria-hidden="true" /><Check aria-hidden="true" />{en ? "Great reading!" : "读得真棒！"}</> : <><Volume2 aria-hidden="true" />{en ? "Try once more, louder!" : "再大声试一次吧！"}</>}
               </div>
               <p>{gradeFeedback}</p>
-              {transcriptText ? <small>小芽老师听到你说：“{transcriptText}”</small> : null}
+              {transcriptText ? <small>{en ? `Sprout heard: “${transcriptText}”` : `小芽老师听到你说：“${transcriptText}”`}</small> : null}
             </div>
           ) : null}
 
@@ -602,15 +605,15 @@ export default function SpeakingScreen({ child, subject, onBack, onLock }: Speak
           </button>
           {state === "recorded" || state === "playing" ? (
             <button className="quiet-button compact-button" type="button" onClick={() => void startRecording()}>
-              <RotateCcw aria-hidden="true" />再说一次
+              <RotateCcw aria-hidden="true" />{en ? "Record again" : "再说一次"}
             </button>
           ) : null}
           {state === "recorded" || state === "playing" ? (
             <button className="primary-button compact-button speaking-next-button" type="button" onClick={nextPrompt}>
-              下一个<ChevronRight aria-hidden="true" />
+              {en ? "Next" : "下一个"}<ChevronRight aria-hidden="true" />
             </button>
           ) : null}
-          <small className="privacy-note">录音和语音评测只在本机完成，不会上传。</small>
+          <small className="privacy-note">{en ? "Recording and scoring stay on this device." : "录音和语音评测只在本机完成，不会上传。"}</small>
         </section>
       </main>
     </div>

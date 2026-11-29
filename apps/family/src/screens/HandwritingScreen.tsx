@@ -6,6 +6,7 @@ import { ENGLISH_HANDWRITING_ITEMS, type EnglishHandwritingItem } from "../conte
 import { HANDWRITING_CHARACTERS, type HandwritingCharacter } from "../content/handwriting";
 import { playOrSpeak } from "../lib/audio";
 import type { ChildProfile, LearningLevel } from "../lib/types";
+import type { Locale } from "../content/copy";
 import { PinyinBlendBar } from "./PinyinTool";
 
 export type HandwritingTraceTarget = Pick<HandwritingCharacter, "character">;
@@ -14,6 +15,7 @@ interface HandwritingScreenProps {
   child: ChildProfile;
   initialCharacter?: string;
   initialScriptMode?: "mandarin" | "english";
+  locale?: Locale;
   onBack: () => void;
   onLock: () => void | Promise<void>;
   onRecord: (entry: HandwritingTraceTarget, mistakes: number) => Promise<boolean>;
@@ -30,10 +32,12 @@ export default function HandwritingScreen({
   child,
   initialCharacter,
   initialScriptMode = "mandarin",
+  locale = "zh",
   onBack,
   onLock,
   onRecord
 }: HandwritingScreenProps) {
+  const en = locale === "en";
   const [scriptMode, setScriptMode] = useState<ScriptMode>(initialScriptMode);
   const initialIdx = initialCharacter
     ? Math.max(0, HANDWRITING_CHARACTERS.findIndex((item) => item.character === initialCharacter))
@@ -272,38 +276,48 @@ export default function HandwritingScreen({
 
   const teacherText =
     scriptMode === "mandarin"
-      ? stage === "listening"
-        ? `先听小芽老师读：${entry.character}（${entry.pinyin}），${entry.word}。${entry.tip}`
-        : stage === "demonstrating"
-          ? `看老师写「${entry.character}」（${entry.structure}），注意每一笔从哪里起笔。`
-          : stage === "writing"
-            ? `轮到你啦！沿着虚线，一笔一划把「${entry.character}」写出来吧。`
-            : result && result.mistakes <= 1
-              ? `太棒啦！「${entry.character}」写得又工整又准！再听一次：${entry.character}，${entry.word}。`
-              : `不要气馁，你已经写完啦！我们再看一次「${entry.character}」的笔顺，慢慢写会更漂亮。`
+      ? en
+        ? stage === "listening"
+          ? `Listen first: ${entry.character} (${entry.pinyin}), ${entry.word}.`
+          : stage === "demonstrating"
+            ? `Watch Sprout write ${entry.character} (${entry.structure}). Notice where each stroke starts.`
+            : stage === "writing"
+              ? `Your turn! Trace ${entry.character} stroke by stroke along the dotted guide.`
+              : result && result.mistakes <= 1
+                ? `Great! ${entry.character} is neat and accurate. Listen once more: ${entry.character}, ${entry.word}.`
+                : `Almost there! Watch the stroke order again and write slowly for a neater result.`
+        : stage === "listening"
+          ? `先听小芽老师读：${entry.character}（${entry.pinyin}），${entry.word}。${entry.tip}`
+          : stage === "demonstrating"
+            ? `看老师写「${entry.character}」（${entry.structure}），注意每一笔从哪里起笔。`
+            : stage === "writing"
+              ? `轮到你啦！沿着虚线，一笔一划把「${entry.character}」写出来吧。`
+              : result && result.mistakes <= 1
+                ? `太棒啦！「${entry.character}」写得又工整又准！再听一次：${entry.character}，${entry.word}。`
+                : `不要气馁，你已经写完啦！我们再看一次「${entry.character}」的笔顺，慢慢写会更漂亮。`
       : stage === "listening"
-        ? `先听标准发音：${enEntry.display}（${enEntry.phonics}），例词 ${enEntry.word}（${enEntry.chinese}）。`
+        ? `Listen first: ${enEntry.display} (${enEntry.phonics}). Example word: ${enEntry.word}.`
         : stage === "demonstrating"
-          ? `看四线三格位置：${enEntry.tip}`
+          ? `Watch the four-line spaces: ${enEntry.tip}`
           : stage === "writing"
-            ? `轮到你啦！在下方四线三格里沿着虚线描出「${enEntry.display}」（已完成 ${enStrokeProgress}/${enEntry.strokes.length} 笔）。`
-            : `太棒啦！「${enEntry.display} · ${enEntry.word}」在四线三格里写得又饱满又规范！`;
+            ? `Your turn! Trace "${enEntry.display}" on the dotted lines below (${enStrokeProgress}/${enEntry.strokes.length} strokes done).`
+            : `Great job! "${enEntry.display} · ${enEntry.word}" is neat and well placed on the four lines!`;
 
   return (
     <div className={`app-shell ${child.settings.highContrast ? "child-high-contrast" : ""} ${child.settings.largeText ? "child-large-text" : ""}`.trim()}>
       <header className="session-header handwriting-header">
-        <button className="quiet-button compact-button" type="button" onClick={onBack}><ChevronLeft aria-hidden="true" />返回</button>
+        <button className="quiet-button compact-button" type="button" onClick={onBack}><ChevronLeft aria-hidden="true" />{en ? "Back" : "返回"}</button>
         <div>
           <p className="eyebrow">
-            {child.name} · 小芽写字（华文 {HANDWRITING_CHARACTERS.length} 字 + 英文四线三格 {ENGLISH_HANDWRITING_ITEMS.length} 项）
+            {child.name} · {en ? `Sprout handwriting (${HANDWRITING_CHARACTERS.length} Chinese + ${ENGLISH_HANDWRITING_ITEMS.length} English)` : `小芽写字（华文 ${HANDWRITING_CHARACTERS.length} 字 + 英文四线三格 ${ENGLISH_HANDWRITING_ITEMS.length} 项）`}
           </p>
-          <h1>看笔顺，亲手写</h1>
+          <h1>{en ? "Watch the strokes, write it yourself" : "看笔顺，亲手写"}</h1>
         </div>
-        <button className="quiet-button compact-button" type="button" onClick={() => void onLock()}><Lock aria-hidden="true" />退出并锁定</button>
+        <button className="quiet-button compact-button" type="button" onClick={() => void onLock()}><Lock aria-hidden="true" />{en ? "Lock" : "退出并锁定"}</button>
       </header>
 
       <main className="handwriting-screen teacher-handwriting">
-        <div className="speaking-decks" role="tablist" aria-label="切换华文米字格与英文四线三格" style={{ justifyContent: "center", marginBottom: "4px" }}>
+        <div className="speaking-decks handwriting-mode-tabs" role="tablist" aria-label={en ? "Switch Chinese rice grid and English four lines" : "切换华文米字格与英文四线三格"} style={{ marginBottom: "4px" }}>
           <button
             type="button"
             role="tab"
@@ -311,7 +325,7 @@ export default function HandwritingScreen({
             className={`speaking-deck ${scriptMode === "mandarin" ? "is-active" : ""}`}
             onClick={() => setScriptMode("mandarin")}
           >
-            华文米字格（{completedCount}/{HANDWRITING_CHARACTERS.length} 字）
+            {en ? `Chinese rice grid · ${completedCount}/${HANDWRITING_CHARACTERS.length}` : `华文米字格 · ${completedCount}/${HANDWRITING_CHARACTERS.length} 字`}
           </button>
           <button
             type="button"
@@ -320,7 +334,7 @@ export default function HandwritingScreen({
             className={`speaking-deck ${scriptMode === "english" ? "is-active" : ""}`}
             onClick={() => setScriptMode("english")}
           >
-            英文四线三格 A-Z 与单词（{enCompletedCount}/{ENGLISH_HANDWRITING_ITEMS.length}）
+            {en ? `English four lines · ${enCompletedCount}/${ENGLISH_HANDWRITING_ITEMS.length}` : `英文四线三格 · ${enCompletedCount}/${ENGLISH_HANDWRITING_ITEMS.length} 项`}
           </button>
         </div>
 
@@ -328,14 +342,14 @@ export default function HandwritingScreen({
           <div className="teacher-mascot" aria-hidden="true"><img src="./assets/images/sprout-teacher.png" alt="" /><i /><i /><i /></div>
           <div className="teacher-bubble">
             <small>
-              小芽老师 · {scriptMode === "mandarin" ? `${entry.level} · ${entry.structure}` : `${enEntry.level} · 四线三格自然拼读`}
+              {en ? "Sprout" : "小芽老师"} · {scriptMode === "mandarin" ? `${entry.level} · ${entry.structure}` : `${enEntry.level} · ${en ? "four-line phonics" : "四线三格自然拼读"}`}
             </small>
             <strong>{teacherText}</strong>
             <button
               className={`audio-button ${readingState ? `is-${readingState}` : ""}`}
               type="button"
               onClick={readCurrentEntry}
-              aria-label={readingState === "playing" ? "播放中" : readingState === "error" ? "再点一次" : `朗读 ${scriptMode === "mandarin" ? entry.character : enEntry.display}`}
+              aria-label={readingState === "playing" ? (en ? "Playing" : "播放中") : readingState === "error" ? (en ? "Try again" : "再点一次") : (en ? `Read ${scriptMode === "mandarin" ? entry.character : enEntry.display}` : `朗读 ${scriptMode === "mandarin" ? entry.character : enEntry.display}`)}
             >
               <Volume2 aria-hidden="true" />
             </button>
@@ -346,7 +360,7 @@ export default function HandwritingScreen({
           <>
             <section className="handwriting-chart">
               <div className="handwriting-chart-heading">
-                <p className="eyebrow">选一个字</p>
+                <p className="eyebrow">{en ? "Pick a character" : "选一个字"}</p>
                 <div className="speaking-decks" style={{ margin: 0 }}>
                   {(["ALL", "K2", "P1", "P2"] as const).map((lvl) => (
                     <button
@@ -355,19 +369,19 @@ export default function HandwritingScreen({
                       className={`speaking-deck ${levelFilter === lvl ? "is-active" : ""}`}
                       onClick={() => setLevelFilter(lvl)}
                     >
-                      {lvl === "ALL" ? `全部 (${HANDWRITING_CHARACTERS.length})` : lvl}
+                      {lvl === "ALL" ? (en ? `All (${HANDWRITING_CHARACTERS.length})` : `全部 (${HANDWRITING_CHARACTERS.length})`) : lvl}
                     </button>
                   ))}
                 </div>
                 <strong>{completedCount} / {HANDWRITING_CHARACTERS.length}</strong>
               </div>
-              <div className="handwriting-rail" aria-label="选择汉字">
+              <div className="handwriting-rail" aria-label={en ? "Choose a Chinese character" : "选择汉字"}>
                 {visibleCharacters.map(({ item, itemIndex }) => (
                   <button
                     key={item.character}
                     className={`handwriting-chip ${itemIndex === index ? "is-current" : ""} ${child.handwriting[item.character] ? "is-complete" : ""}`}
                     type="button"
-                    aria-label={`学习汉字 ${item.character}`}
+                    aria-label={en ? `Learn character ${item.character}` : `学习汉字 ${item.character}`}
                     aria-pressed={itemIndex === index}
                     onClick={() => selectIndex(itemIndex)}
                   >
@@ -381,36 +395,36 @@ export default function HandwritingScreen({
             <section className="handwriting-stage">
               <div className="handwriting-character-meta">
                 <div className="handwriting-character"><span>{entry.character}</span><small>{entry.pinyin}</small></div>
-                <div><h2>{entry.word} <small style={{ fontSize: "0.85rem", opacity: 0.75 }}>({entry.structure})</small></h2><p>{entry.english} · {entry.tip}</p></div>
+                <div><h2>{entry.word} <small style={{ fontSize: "0.85rem", opacity: 0.75 }}>({entry.structure})</small></h2><p>{entry.tip}</p></div>
               </div>
               <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto 0.5rem" }}>
                 <PinyinBlendBar char={entry.character} compact />
               </div>
-              <div ref={targetRef} className="hanzi-target" aria-label={`${entry.character} 笔顺练习区`} />
+              <div key="hanzi-writer-target" ref={targetRef} className="hanzi-target" aria-label={`${entry.character} 笔顺练习区`} />
               <div className="teacher-stage-label" aria-live="polite">
-                {stage === "listening" ? "听字" : stage === "demonstrating" ? "看老师示范" : stage === "writing" ? "轮到你写" : "写完了"}
+                {stage === "listening" ? (en ? "Listen" : "听字") : stage === "demonstrating" ? (en ? "Watch the demo" : "看老师示范") : stage === "writing" ? (en ? "Your turn" : "轮到你写") : (en ? "Finished" : "写完了")}
               </div>
               {result ? (
                 <div className={`handwriting-feedback ${result.saved ? (result.mistakes <= 1 ? "correct-feedback" : "wrong-feedback") : "wrong-feedback"}`} role="status">
-                  <strong>{result.saved ? (result.mistakes === 0 ? "写得真准！一笔不差！" : result.mistakes <= 1 ? "完成了，写得很棒！" : "不要气馁，再看一次笔顺会更熟练") : "这次没有保存成功"}</strong>
-                  <p>{result.saved ? `笔顺提示 ${result.mistakes} 次。` : "请再写一次，让家长看板可以保存进度。"}</p>
+                  <strong>{result.saved ? (result.mistakes === 0 ? (en ? "Spot on — every stroke right!" : "写得真准！一笔不差！") : result.mistakes <= 1 ? (en ? "Done — beautifully written!" : "完成了，写得很棒！") : (en ? "Almost — watch the strokes once more and it will be smoother" : "不要气馁，再看一次笔顺会更熟练")) : (en ? "This attempt was not saved" : "这次没有保存成功")}</strong>
+                  <p>{result.saved ? (en ? `${result.mistakes} stroke hints used.` : `笔顺提示 ${result.mistakes} 次。`) : (en ? "Write once more so the parent dashboard can save your progress." : "请再写一次，让家长看板可以保存进度。")}</p>
                 </div>
               ) : null}
               {stage === "done" ? (
                 <div className="handwriting-actions">
-                  <button className="quiet-button" type="button" onClick={() => selectIndex(index)}><RotateCcw aria-hidden="true" />再写一次</button>
+                  <button className="quiet-button" type="button" onClick={() => selectIndex(index)}><RotateCcw aria-hidden="true" />{en ? "Write again" : "再写一次"}</button>
                   {index < HANDWRITING_CHARACTERS.length - 1
-                    ? <button className="primary-button" type="button" onClick={() => selectIndex(index + 1)}>写下一个<ChevronRight aria-hidden="true" /></button>
-                    : <button className="primary-button" type="button" onClick={onBack}>完成写字<ChevronRight aria-hidden="true" /></button>}
+                    ? <button className="primary-button" type="button" onClick={() => selectIndex(index + 1)}>{en ? "Next character" : "写下一个"}<ChevronRight aria-hidden="true" /></button>
+                    : <button className="primary-button" type="button" onClick={onBack}>{en ? "Finish handwriting" : "完成写字"}<ChevronRight aria-hidden="true" /></button>}
                 </div>
               ) : null}
             </section>
           </>
         ) : (
           <>
-            <section className="handwriting-chart">
+            <section className="handwriting-chart is-english">
               <div className="handwriting-chart-heading">
-                <p className="eyebrow">选一个字母或单词</p>
+                <p className="eyebrow">{en ? "Pick a letter or word" : "选一个字母或单词"}</p>
                 <div className="speaking-decks" style={{ margin: 0 }}>
                   {(["ALL", "K2", "P1", "P2"] as const).map((lvl) => (
                     <button
@@ -419,19 +433,19 @@ export default function HandwritingScreen({
                       className={`speaking-deck ${levelFilter === lvl ? "is-active" : ""}`}
                       onClick={() => setLevelFilter(lvl)}
                     >
-                      {lvl === "ALL" ? `全部 (${ENGLISH_HANDWRITING_ITEMS.length})` : lvl === "P2" ? "P2 拼读单词" : `${lvl} 字母`}
+                      {lvl === "ALL" ? (en ? `All (${ENGLISH_HANDWRITING_ITEMS.length})` : `全部 (${ENGLISH_HANDWRITING_ITEMS.length})`) : lvl === "P2" ? (en ? "P2 phonics words" : "P2 拼读单词") : (en ? `${lvl} letters` : `${lvl} 字母`)}
                     </button>
                   ))}
                 </div>
                 <strong>{enCompletedCount} / {ENGLISH_HANDWRITING_ITEMS.length}</strong>
               </div>
-              <div className="handwriting-rail" aria-label="选择英文字母或单词">
+              <div className="handwriting-rail" aria-label={en ? "Choose an English letter or word" : "选择英文字母或单词"}>
                 {visibleEnglishItems.map(({ item, itemIndex }) => (
                   <button
                     key={item.id}
                     className={`handwriting-chip ${itemIndex === enIndex ? "is-current" : ""} ${child.handwriting[item.character] ? "is-complete" : ""}`}
                     type="button"
-                    aria-label={`学习英文 ${item.display}`}
+                    aria-label={en ? `Learn English ${item.display}` : `学习英文 ${item.display}`}
                     aria-pressed={itemIndex === enIndex}
                     onClick={() => selectEnglishIndex(itemIndex)}
                     style={{ width: item.kind === "word" ? "74px" : undefined, fontSize: item.kind === "word" ? "20px" : "24px" }}
@@ -451,7 +465,7 @@ export default function HandwritingScreen({
                 </div>
                 <div>
                   <h2>
-                    {enEntry.word} <small style={{ fontSize: "0.9rem", opacity: 0.8 }}>({enEntry.chinese})</small>
+                    {enEntry.word}
                   </h2>
                   <p>{enEntry.tip}</p>
                 </div>
@@ -463,18 +477,18 @@ export default function HandwritingScreen({
                   className="quiet-button compact-button"
                   onClick={() => playOrSpeak(enEntry.introAudioText, "en-US")}
                 >
-                  <Volume2 aria-hidden="true" /> 听字母与拼读：{enEntry.display} ({enEntry.phonics})
+                  <Volume2 aria-hidden="true" /> Letters & sounds: {enEntry.display} ({enEntry.phonics})
                 </button>
                 <button
                   type="button"
                   className="quiet-button compact-button"
                   onClick={() => playOrSpeak(enEntry.word, "en-US")}
                 >
-                  <Sparkles aria-hidden="true" /> 听例词：{enEntry.word} ({enEntry.chinese})
+                  <Sparkles aria-hidden="true" /> Example word: {enEntry.word}
                 </button>
               </div>
 
-              <div className="four-line-canvas-card" data-testid="english-four-line-canvas" style={{ width: "100%", maxWidth: "460px", margin: "0 auto" }}>
+              <div key="four-line-canvas" className="four-line-canvas-card" data-testid="english-four-line-canvas" style={{ width: "100%", maxWidth: "460px", margin: "0 auto" }}>
                 <svg
                   viewBox="0 0 320 220"
                   className="four-line-svg"
@@ -485,6 +499,8 @@ export default function HandwritingScreen({
                   style={{
                     width: "100%",
                     height: "auto",
+                    aspectRatio: "320 / 220",
+                    display: "block",
                     border: "2.5px solid #17324d",
                     borderRadius: "16px",
                     background: "#fffdf8",
@@ -560,8 +576,8 @@ export default function HandwritingScreen({
 
               <div className="teacher-stage-label" aria-live="polite">
                 {stage === "done"
-                  ? "四线三格描红完成！"
-                  : `第 ${Math.min(enEntry.strokes.length, enStrokeProgress + 1)} / ${enEntry.strokes.length} 笔 · 在四线三格上滑动描红或点下方按钮跟写`}
+                  ? "Four-line tracing complete!"
+                  : `Stroke ${Math.min(enEntry.strokes.length, enStrokeProgress + 1)} of ${enEntry.strokes.length} · trace on the four lines or tap the button below`}
               </div>
 
               {stage !== "done" ? (
@@ -573,30 +589,30 @@ export default function HandwritingScreen({
                     onClick={() => void advanceEnglishStroke()}
                   >
                     <Pencil aria-hidden="true" />
-                    跟老师写第 {enStrokeProgress + 1} 笔（{enStrokeProgress + 1}/{enEntry.strokes.length}）
+                    Trace stroke {enStrokeProgress + 1} ({enStrokeProgress + 1}/{enEntry.strokes.length})
                   </button>
                 </div>
               ) : null}
 
               {result ? (
                 <div className="handwriting-feedback correct-feedback" role="status">
-                  <strong>太棒啦！「{enEntry.display} · {enEntry.word}」在四线三格里写得真标准！</strong>
-                  <p>已记录到写字档案（已完成 {enCompletedCount}/{ENGLISH_HANDWRITING_ITEMS.length} 个英文四线三格描红）。</p>
+                  <strong>Great job! "{enEntry.display} · {enEntry.word}" is neatly written on the four lines!</strong>
+                  <p>Saved to your handwriting record ({enCompletedCount}/{ENGLISH_HANDWRITING_ITEMS.length} four-line tracings done).</p>
                 </div>
               ) : null}
 
               {stage === "done" ? (
                 <div className="handwriting-actions">
                   <button className="quiet-button" type="button" onClick={() => selectEnglishIndex(enIndex)}>
-                    <RotateCcw aria-hidden="true" />再写一次
+                    <RotateCcw aria-hidden="true" />Write again
                   </button>
                   {enIndex < ENGLISH_HANDWRITING_ITEMS.length - 1 ? (
                     <button className="primary-button" type="button" onClick={() => selectEnglishIndex(enIndex + 1)}>
-                      写下一个<ChevronRight aria-hidden="true" />
+                      Next<ChevronRight aria-hidden="true" />
                     </button>
                   ) : (
                     <button className="primary-button" type="button" onClick={onBack}>
-                      完成写字<ChevronRight aria-hidden="true" />
+                      Finish handwriting<ChevronRight aria-hidden="true" />
                     </button>
                   )}
                 </div>

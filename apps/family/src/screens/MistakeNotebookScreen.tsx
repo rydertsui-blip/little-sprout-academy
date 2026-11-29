@@ -8,6 +8,7 @@ import { classifyMastery } from "../engine/bkt";
 import { playOrSpeak } from "../lib/audio";
 import { preAnswerAudio } from "../lib/questionAudio";
 import type { ChildProfile, LearningLevel, Question, Subject } from "../lib/types";
+import type { Locale } from "../content/copy";
 
 interface MistakeNotebookScreenProps {
   child: ChildProfile;
@@ -29,10 +30,12 @@ function formatQuestionAnswer(question: Question): string {
 export default function MistakeNotebookScreen({
   child,
   initialTab = "notebook",
+  locale = "zh",
   onBack,
   onLock,
   onStartBooster
-}: MistakeNotebookScreenProps) {
+}: MistakeNotebookScreenProps & { locale?: Locale }) {
+  const en = locale === "en";
   const [activeTab, setActiveTab] = useState<"notebook" | "worksheet">(initialTab);
   const [subjectFilter, setSubjectFilter] = useState<SubjectFilter>("ALL");
   const [worksheetKind, setWorksheetKind] = useState<WorksheetKind>("mandarin-grid");
@@ -213,19 +216,19 @@ export default function MistakeNotebookScreen({
     <div className={`app-shell ${child.settings.highContrast ? "child-high-contrast" : ""} ${child.settings.largeText ? "child-large-text" : ""}`.trim()}>
       <header className="session-header handwriting-header no-print">
         <button className="quiet-button compact-button" type="button" onClick={onBack}>
-          <ChevronLeft aria-hidden="true" />返回
+          <ChevronLeft aria-hidden="true" />{en ? "Back" : "返回"}
         </button>
         <div>
-          <p className="eyebrow">{child.name} · 错题特训与 A4 打印字帖工坊</p>
-          <h1>我的错题本与打印练习卷</h1>
+          <p className="eyebrow">{child.name} · {en ? "Mistake booster & A4 worksheet studio" : "错题特训与 A4 打印字帖工坊"}</p>
+          <h1>{en ? "Mistake notebook & printable worksheets" : "我的错题本与打印练习卷"}</h1>
         </div>
         <button className="quiet-button compact-button" type="button" onClick={() => void onLock()}>
-          <Lock aria-hidden="true" />退出并锁定
+          <Lock aria-hidden="true" />{en ? "Lock" : "退出并锁定"}
         </button>
       </header>
 
       <main className="handwriting-screen">
-        <div className="speaking-decks no-print" role="tablist" aria-label="切换错题本与打印练习卷" style={{ justifyContent: "center" }}>
+        <div className="speaking-decks notebook-tabs no-print" role="tablist" aria-label={en ? "Switch between notebook and worksheets" : "切换错题本与打印练习卷"}>
           <button
             type="button"
             role="tab"
@@ -233,7 +236,7 @@ export default function MistakeNotebookScreen({
             className={`speaking-deck ${activeTab === "notebook" ? "is-active" : ""}`}
             onClick={() => setActiveTab("notebook")}
           >
-            <BookOpen aria-hidden="true" /> 我的错题本与弱项特训（{mistakeRecords.length} 道错题记录）
+            <BookOpen aria-hidden="true" /> {en ? `Notebook & weak-skill booster (${mistakeRecords.length} records)` : `我的错题本与弱项特训（${mistakeRecords.length} 道错题记录）`}
           </button>
           <button
             type="button"
@@ -242,21 +245,21 @@ export default function MistakeNotebookScreen({
             className={`speaking-deck ${activeTab === "worksheet" ? "is-active" : ""}`}
             onClick={() => setActiveTab("worksheet")}
           >
-            <Printer aria-hidden="true" /> 一键打印 A4 描红与口算练习卷
+            <Printer aria-hidden="true" /> {en ? "Print A4 tracing & math worksheets" : "一键打印 A4 描红与口算练习卷"}
           </button>
         </div>
 
         {activeTab === "notebook" ? (
           <section className="arcade-stage-card no-print">
-            <div className="arcade-status-banner">
+            <div className="arcade-status-banner notebook-booster">
               <img src="./assets/images/studio-notebook.svg" alt="" aria-hidden="true" />
               <div>
                 <strong>
                   {mistakeRecords.length > 0
-                    ? `已收录 ${mistakeRecords.length} 道做错或用过提示的题目`
-                    : "目前还没有历史错题，已为你准备好「高频易错与拓展精选特训题」！"}
+                    ? (en ? `${mistakeRecords.length} missed or hinted questions saved` : `已收录 ${mistakeRecords.length} 道做错或用过提示的题目`)
+                    : (en ? "No history yet — a curated booster set is ready for you!" : "目前还没有历史错题，已为你准备好「高频易错与拓展精选特训题」！")}
                 </strong>
-                <p>点任意题目的小喇叭可以听小芽老师读题和讲解，也可以一键开启 6 题专项特训闯关。</p>
+                <p>{en ? "Tap the speaker on any question to hear it read and explained, or start a 6-question booster round." : "点任意题目的小喇叭可以听小芽老师读题和讲解，也可以一键开启 6 题专项特训闯关。"}</p>
               </div>
               <button
                 type="button"
@@ -264,11 +267,11 @@ export default function MistakeNotebookScreen({
                 data-testid="start-booster-btn"
                 onClick={() => startTargetedBooster()}
               >
-                <Flame aria-hidden="true" /> 一键开启 6 题专项特训
+                <Flame aria-hidden="true" /> {en ? "Start 6-question booster" : "一键开启 6 题专项特训"}
               </button>
             </div>
 
-            <div className="arcade-subdeck-bar" role="group" aria-label="按学科筛选错题">
+            <div className="arcade-subdeck-bar" role="group" aria-label={en ? "Filter mistakes by subject" : "按学科筛选错题"}>
               {(["ALL", "math", "mandarin", "english"] as const).map((subj) => (
                 <button
                   key={subj}
@@ -276,19 +279,19 @@ export default function MistakeNotebookScreen({
                   className={`speaking-deck ${subjectFilter === subj ? "is-active" : ""}`}
                   onClick={() => setSubjectFilter(subj)}
                 >
-                  {subj === "ALL" ? "全部学科" : subjectName(subj, "zh")}
+                  {subj === "ALL" ? (en ? "All subjects" : "全部学科") : subjectName(subj, en ? "en" : "zh")}
                 </button>
               ))}
             </div>
 
             {weakSkills.length > 0 ? (
               <div className="mistake-weak-skills">
-                <p className="section-label">当前需要重点巩固的技能节点</p>
+                <p className="section-label">{en ? "Skill points to strengthen" : "当前需要重点巩固的技能节点"}</p>
                 <div className="result-chips">
                   {weakSkills.slice(0, 6).map(({ skill, isDue }) => (
                     <span key={skill.id}>
-                      {subjectName(skill.subject, "zh")} · {skill.shortTitle}
-                      {isDue ? "（待复习）" : "（建议加练）"}
+                      {subjectName(skill.subject, en ? "en" : "zh")} · {en ? skill.title : skill.shortTitle}
+                      {isDue ? (en ? " (due)" : "（待复习）") : (en ? " (practice more)" : "（建议加练）")}
                     </span>
                   ))}
                 </div>
@@ -297,7 +300,7 @@ export default function MistakeNotebookScreen({
 
             {filteredMistakes.length > 0 ? (
               <div className="mistake-card-list" data-testid="mistake-history-list">
-                <p className="section-label">历史错题与提示记录（{filteredMistakes.length} 题）</p>
+                <p className="section-label">{en ? `Mistake & hint history (${filteredMistakes.length})` : `历史错题与提示记录（${filteredMistakes.length} 题）`}</p>
                 {filteredMistakes.map(({ question, wrongCount, hintCount, resolved }) => {
                   const lang = question.audioLanguage ?? (question.subject === "mandarin" ? "zh-CN" : "en-US");
                   const skill = SKILLS.find((s) => s.id === question.skillId);
@@ -305,22 +308,22 @@ export default function MistakeNotebookScreen({
                     <article key={question.id} className="mistake-item-card">
                       <div className="mistake-item-head">
                         <span className="studio-hub-pill">
-                          {subjectName(question.subject, "zh")} · {skill?.shortTitle ?? question.skillId}
+                          {subjectName(question.subject, en ? "en" : "zh")} · {en ? (skill?.title ?? question.skillId) : (skill?.shortTitle ?? question.skillId)}
                         </span>
                         <small>
-                          {wrongCount > 0 ? `答错 ${wrongCount} 次` : ""}
+                          {wrongCount > 0 ? (en ? `${wrongCount} wrong` : `答错 ${wrongCount} 次`) : ""}
                           {wrongCount > 0 && hintCount > 0 ? " · " : ""}
-                          {hintCount > 0 ? `看提示 ${hintCount} 次` : ""}
-                          {resolved ? " · 已攻克" : " · 待攻克"}
+                          {hintCount > 0 ? (en ? `${hintCount} hints` : `看提示 ${hintCount} 次`) : ""}
+                          {resolved ? (en ? " · mastered" : " · 已攻克") : (en ? " · to master" : " · 待攻克")}
                         </small>
                       </div>
                       <h3>{question.prompt}</h3>
                       <p className="mistake-item-answer">
-                        <strong>正确答案：</strong>
+                        <strong>{en ? "Answer: " : "正确答案："}</strong>
                         {formatQuestionAnswer(question)}
                       </p>
                       <p className="mistake-item-explanation">
-                        <strong>小芽老师解析：</strong>
+                        <strong>{en ? "Teacher's explanation: " : "小芽老师解析："}</strong>
                         {question.explanation}
                       </p>
                       <div className="mistake-item-actions">
@@ -329,21 +332,21 @@ export default function MistakeNotebookScreen({
                           className="quiet-button compact-button"
                           onClick={() => playOrSpeak(preAnswerAudio(question), lang)}
                         >
-                          <Volume2 aria-hidden="true" /> 听题目
+                          <Volume2 aria-hidden="true" /> {en ? "Read question" : "听题目"}
                         </button>
                         <button
                           type="button"
                           className="quiet-button compact-button"
                           onClick={() => playOrSpeak(question.explanation, lang)}
                         >
-                          <Sparkles aria-hidden="true" /> 听老师讲解析
+                          <Sparkles aria-hidden="true" /> {en ? "Hear explanation" : "听老师讲解析"}
                         </button>
                         <button
                           type="button"
                           className="primary-button compact-button"
                           onClick={() => startTargetedBooster(question.subject)}
                         >
-                          练这一科特训
+                          {en ? "Practise this subject" : "练这一科特训"}
                         </button>
                       </div>
                     </article>
@@ -353,7 +356,7 @@ export default function MistakeNotebookScreen({
             ) : null}
 
             <div className="mistake-card-list" data-testid="curated-booster-list">
-              <p className="section-label">高频易错与课外拓展精选特训题（{filteredCurated.length} 题）</p>
+              <p className="section-label">{en ? `Curated booster questions (${filteredCurated.length})` : `高频易错与课外拓展精选特训题（${filteredCurated.length} 题）`}</p>
               {filteredCurated.map((question) => {
                 const lang = question.audioLanguage ?? (question.subject === "mandarin" ? "zh-CN" : "en-US");
                 const skill = SKILLS.find((s) => s.id === question.skillId);
@@ -361,17 +364,17 @@ export default function MistakeNotebookScreen({
                   <article key={question.id} className="mistake-item-card">
                     <div className="mistake-item-head">
                       <span className="studio-hub-pill">
-                        {subjectName(question.subject, "zh")} · {skill?.shortTitle ?? question.skillId}
+                        {subjectName(question.subject, en ? "en" : "zh")} · {en ? (skill?.title ?? question.skillId) : (skill?.shortTitle ?? question.skillId)}
                       </span>
-                      <small>精选拔高题</small>
+                      <small>{en ? "Curated challenge" : "精选拔高题"}</small>
                     </div>
                     <h3>{question.prompt}</h3>
                     <p className="mistake-item-answer">
-                      <strong>参考答案：</strong>
+                      <strong>{en ? "Reference answer: " : "参考答案："}</strong>
                       {formatQuestionAnswer(question)}
                     </p>
                     <p className="mistake-item-explanation">
-                      <strong>小芽老师解析：</strong>
+                      <strong>{en ? "Teacher's explanation: " : "小芽老师解析："}</strong>
                       {question.explanation}
                     </p>
                     <div className="mistake-item-actions">
@@ -380,14 +383,14 @@ export default function MistakeNotebookScreen({
                         className="quiet-button compact-button"
                         onClick={() => playOrSpeak(preAnswerAudio(question), lang)}
                       >
-                        <Volume2 aria-hidden="true" /> 听题目
+                        <Volume2 aria-hidden="true" /> {en ? "Read question" : "听题目"}
                       </button>
                       <button
                         type="button"
                         className="quiet-button compact-button"
                         onClick={() => playOrSpeak(question.explanation, lang)}
                       >
-                        <Sparkles aria-hidden="true" /> 听老师讲解析
+                        <Sparkles aria-hidden="true" /> {en ? "Hear explanation" : "听老师讲解析"}
                       </button>
                     </div>
                   </article>
@@ -398,27 +401,27 @@ export default function MistakeNotebookScreen({
         ) : (
           <section className="arcade-stage-card">
             <div className="worksheet-toolbar no-print">
-              <div className="speaking-decks" style={{ margin: 0 }}>
+              <div className="speaking-decks worksheet-kind-tabs" style={{ margin: 0 }}>
                 <button
                   type="button"
                   className={`speaking-deck ${worksheetKind === "mandarin-grid" ? "is-active" : ""}`}
                   onClick={() => setWorksheetKind("mandarin-grid")}
                 >
-                  1. 华文米字格描红字帖（A4）
+                  {en ? "1. Chinese rice-grid tracing (A4)" : "1. 华文米字格描红字帖（A4）"}
                 </button>
                 <button
                   type="button"
                   className={`speaking-deck ${worksheetKind === "english-lines" ? "is-active" : ""}`}
                   onClick={() => setWorksheetKind("english-lines")}
                 >
-                  2. 英文四线三格字母与单词字帖（A4）
+                  {en ? "2. English four-line letters & words (A4)" : "2. 英文四线三格字母与单词字帖（A4）"}
                 </button>
                 <button
                   type="button"
                   className={`speaking-deck ${worksheetKind === "math-drill" ? "is-active" : ""}`}
                   onClick={() => setWorksheetKind("math-drill")}
                 >
-                  3. 数学口算与思维巩固练习卷（A4）
+                  {en ? "3. Math fluency & thinking drill (A4)" : "3. 数学口算与思维巩固练习卷（A4）"}
                 </button>
               </div>
 
@@ -434,7 +437,7 @@ export default function MistakeNotebookScreen({
                         setPageSeed(0);
                       }}
                     >
-                      {lvl === "ALL" ? "全部年级" : `${lvl} 年级`}
+                      {lvl === "ALL" ? (en ? "All levels" : "全部年级") : (en ? `Level ${lvl}` : `${lvl} 年级`)}
                     </button>
                   ))}
                 </div>
@@ -448,7 +451,7 @@ export default function MistakeNotebookScreen({
                     setPageSeed(0);
                   }}
                 >
-                  {prioritizeWeak ? "✓ 已开启：未练过/错题优先" : "未练过/错题优先"}
+                  {prioritizeWeak ? (en ? "✓ On: new & missed first" : "✓ 已开启：未练过/错题优先") : (en ? "New & missed first" : "未练过/错题优先")}
                 </button>
                 {worksheetKind === "math-drill" ? (
                   <button
@@ -458,7 +461,7 @@ export default function MistakeNotebookScreen({
                     className={`speaking-deck ${showAnswerKey ? "is-active" : ""}`}
                     onClick={() => setShowAnswerKey((prev) => !prev)}
                   >
-                    {showAnswerKey ? "✓ 附带底部参考答案栏" : "隐藏底部参考答案栏"}
+                    {showAnswerKey ? (en ? "✓ Answer key at bottom" : "✓ 附带底部参考答案栏") : (en ? "Hide answer key" : "隐藏底部参考答案栏")}
                   </button>
                 ) : null}
                 <button
@@ -467,7 +470,7 @@ export default function MistakeNotebookScreen({
                   data-testid="shuffle-worksheet-btn"
                   onClick={() => setPageSeed((prev) => prev + 1)}
                 >
-                  <Sparkles aria-hidden="true" /> 随机换一页（第 {pageSeed + 1} 套）
+                  <Sparkles aria-hidden="true" /> {en ? `Shuffle page (set ${pageSeed + 1})` : `随机换一页（第 ${pageSeed + 1} 套）`}
                 </button>
                 <button
                   type="button"
@@ -475,7 +478,7 @@ export default function MistakeNotebookScreen({
                   data-testid="print-a4-btn"
                   onClick={() => window.print()}
                 >
-                  <Printer aria-hidden="true" /> 直接打印 / 导出 A4 PDF
+                  <Printer aria-hidden="true" /> {en ? "Print / export A4 PDF" : "直接打印 / 导出 A4 PDF"}
                 </button>
               </div>
             </div>
@@ -485,15 +488,15 @@ export default function MistakeNotebookScreen({
               <header className="a4-sheet-header">
                 <div>
                   <h2>
-                    小芽家庭学习岛 ·{" "}
+                    {en ? "Sprout Learning Island · " : "小芽家庭学习岛 · "}{" "}
                     {worksheetKind === "mandarin-grid"
-                      ? "华文高频字米字格描红练习卷"
+                      ? (en ? "High-frequency Chinese rice-grid tracing" : "华文高频字米字格描红练习卷")
                       : worksheetKind === "english-lines"
-                        ? "英文四线三格字母与自然拼读字帖"
-                        : "数学口算与奥数思维巩固练习卷"}
+                        ? (en ? "English four-line letters & phonics" : "英文四线三格字母与自然拼读字帖")
+                        : (en ? "Math fluency & thinking drill" : "数学口算与奥数思维巩固练习卷")}
                   </h2>
                   <p>
-                    姓名：<strong>{child.name}</strong>　｜　年级：<strong>{worksheetLevel === "ALL" ? child.gradeLevel : worksheetLevel}</strong>　｜　日期：____年____月____日　｜　家长奖励星：☆☆☆☆☆
+                    {en ? <>Name: <strong>{child.name}</strong> | Level: <strong>{worksheetLevel === "ALL" ? child.gradeLevel : worksheetLevel}</strong> | Date: ____ / ____ / ____ | Parent stars: ☆☆☆☆☆</> : <>姓名：<strong>{child.name}</strong>　｜　年级：<strong>{worksheetLevel === "ALL" ? child.gradeLevel : worksheetLevel}</strong>　｜　日期：____年____月____日　｜　家长奖励星：☆☆☆☆☆</>}
                   </p>
                 </div>
               </header>
@@ -532,7 +535,7 @@ export default function MistakeNotebookScreen({
                           {item.display} <small>{item.phonics}</small>
                         </strong>
                         <span>
-                          {item.word} ({item.chinese})
+                          {en ? item.word : `${item.word}（${item.chinese}）`}
                         </span>
                       </div>
                       <div className="a4-fourline-strip">
@@ -550,8 +553,8 @@ export default function MistakeNotebookScreen({
                     {printableMathQuestions.map((q, idx) => (
                       <div key={q.id} className="a4-math-box">
                         <div className="a4-math-qhead">
-                          <strong>第 {idx + 1} 题</strong>
-                          <small>{SKILLS.find((s) => s.id === q.skillId)?.shortTitle ?? "数学思维"}</small>
+                          <strong>{en ? `Question ${idx + 1}` : `第 ${idx + 1} 题`}</strong>
+                          <small>{en ? (SKILLS.find((s) => s.id === q.skillId)?.title ?? "Math thinking") : (SKILLS.find((s) => s.id === q.skillId)?.shortTitle ?? "数学思维")}</small>
                         </div>
                         <p>{q.prompt}</p>
                         {q.kind === "choice" ? (
@@ -563,13 +566,13 @@ export default function MistakeNotebookScreen({
                             ))}
                           </div>
                         ) : null}
-                        <div className="a4-math-workarea">列式 / 答题区：__________________________</div>
+                        <div className="a4-math-workarea">{en ? "Working / answer area: __________________________" : "列式 / 答题区：__________________________"}</div>
                       </div>
                     ))}
                   </div>
                   {showAnswerKey ? (
                     <footer className="a4-answer-key">
-                      <strong>家长核对参考答案：</strong>
+                      <strong>{en ? "Parent answer key: " : "家长核对参考答案："}</strong>
                       {printableMathQuestions.map((q, idx) => `${idx + 1}. ${formatQuestionAnswer(q)}`).join("　｜　")}
                     </footer>
                   ) : null}
