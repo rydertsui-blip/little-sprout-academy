@@ -20,9 +20,13 @@ export function DailyMissionCard({ progress, hasDiagnostic, hasActiveSession, re
       ? copy.dailyContinue
       : !hasDiagnostic
         ? copy.dailyStart
-        : reviewCount > 0
-          ? copy.dailyReviewPlan(reviewCount)
-          : copy.dailyWarmupPlan;
+        : progress.hasNewSkill
+          ? reviewCount > 0
+            ? copy.dailyReviewPlan(reviewCount)
+            : copy.dailyWarmupPlan
+          : reviewCount > 0
+            ? copy.dailyReviewKeep(reviewCount)
+            : copy.dailyWarmupKeep;
 
   return (
     <div className="daily-mission-card">

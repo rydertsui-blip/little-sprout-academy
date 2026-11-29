@@ -652,7 +652,7 @@ export default function App() {
           <form onSubmit={createHousehold} className="setup-form">
             <label><span>{UI_COPY.setup.householdNameLabel}</span><input aria-label={UI_COPY.setup.householdNameLabel} placeholder={UI_COPY.setup.householdNamePlaceholder} value={setupValues.householdName} onChange={(event) => setSetupValues({ ...setupValues, householdName: event.target.value })} /></label>
             <label><span>{UI_COPY.setup.parentNameLabel}</span><input aria-label={UI_COPY.setup.parentNameLabel} placeholder={UI_COPY.setup.parentNamePlaceholder} value={setupValues.parentName} onChange={(event) => setSetupValues({ ...setupValues, parentName: event.target.value })} /></label>
-            <label><span>{UI_COPY.setup.pinLabel}</span><input aria-label={UI_COPY.setup.pinLabel} type="password" inputMode="numeric" maxLength={6} placeholder={UI_COPY.setup.pinPlaceholder} value={setupValues.pin} onChange={(event) => setSetupValues({ ...setupValues, pin: event.target.value.replace(/[^0-9]/g, "") })} /></label>
+            <label><span>{UI_COPY.setup.pinLabel}</span><input aria-label={UI_COPY.setup.pinLabel} autoComplete="new-password" type="password" inputMode="numeric" maxLength={6} placeholder={UI_COPY.setup.pinPlaceholder} value={setupValues.pin} onChange={(event) => setSetupValues({ ...setupValues, pin: event.target.value.replace(/[^0-9]/g, "") })} /></label>
             {setupError ? <p className="form-error" role="alert">{setupError}</p> : null}
             <button className="primary-button wide-button" type="submit"><ShieldCheck aria-hidden="true" />{UI_COPY.setup.submit}</button>
           </form>
@@ -1002,7 +1002,7 @@ function UnlockScreen({ household, onUnlocked }: { household: HouseholdState; on
         <h1>{copy.unlock.title}</h1>
         <p className="setup-copy">{copy.unlock.plainBody}</p>
         <form onSubmit={submit} className="setup-form">
-          <label><span>{copy.setup.pinLabel}</span><input aria-label={copy.setup.pinLabel} type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => { setPin(event.target.value.replace(/[^0-9]/g, "")); setError(""); }} autoFocus /></label>
+          <label><span>{copy.setup.pinLabel}</span><input aria-label={copy.setup.pinLabel} autoComplete="current-password" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => { setPin(event.target.value.replace(/[^0-9]/g, "")); setError(""); }} autoFocus /></label>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <button className="primary-button wide-button" type="submit" disabled={checking}><ShieldCheck aria-hidden="true" />{copy.unlock.open}</button>
         </form>
@@ -1039,7 +1039,7 @@ function SecureUnlockScreen({ envelope, onUnlocked, onRecover }: { envelope: Enc
         <h1>{copy.unlock.title}</h1>
         <p className="setup-copy">{copy.unlock.encryptedBody}</p>
         <form onSubmit={submit} className="setup-form">
-          <label><span>{copy.setup.pinLabel}</span><input aria-label={copy.setup.pinLabel} type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => { setPin(event.target.value.replace(/[^0-9]/g, "")); setError(""); }} autoFocus /></label>
+          <label><span>{copy.setup.pinLabel}</span><input aria-label={copy.setup.pinLabel} autoComplete="current-password" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => { setPin(event.target.value.replace(/[^0-9]/g, "")); setError(""); }} autoFocus /></label>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <button className="primary-button wide-button" type="submit" disabled={checking}><ShieldCheck aria-hidden="true" />{copy.unlock.open}</button>
           {failedAttempts > 0 ? <button className="quiet-button wide-button" type="button" onClick={() => {
@@ -1089,7 +1089,7 @@ function ParentPinDialog({ household, onCancel, onSuccess, locale }: { household
         <p className="eyebrow">{locale === "en" ? "Parent access" : "家长权限"}</p><h2>{locale === "en" ? "Open parent settings" : "进入家长设置"}</h2>
         <p className="setup-copy">{locale === "en" ? "Enter the parent PIN again before opening settings." : "进入设置前，请再次输入家长密码。"}</p>
         <form onSubmit={submit} className="dialog-form">
-          <label><span>{locale === "en" ? "Confirm parent PIN" : "家长密码确认"}</span><input aria-label={locale === "en" ? "Confirm parent PIN" : "家长密码确认"} type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/[^0-9]/g, ""))} autoFocus /></label>
+          <label><span>{locale === "en" ? "Confirm parent PIN" : "家长密码确认"}</span><input aria-label={locale === "en" ? "Confirm parent PIN" : "家长密码确认"} autoComplete="current-password" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/[^0-9]/g, ""))} autoFocus /></label>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <div className="dialog-actions"><button className="quiet-button" type="button" onClick={onCancel}>{locale === "en" ? "Cancel" : "取消"}</button><button className="primary-button" type="submit">{locale === "en" ? "Open settings" : "进入设置"}</button></div>
         </form>

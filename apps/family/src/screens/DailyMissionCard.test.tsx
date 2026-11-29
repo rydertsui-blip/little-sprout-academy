@@ -9,6 +9,7 @@ const progress = {
   stableCount: 1,
   retainedCount: 1,
   dueReviewCount: 2,
+  hasNewSkill: true,
   todaySessions: 0,
   todayCompleted: false,
   weeklySessions: 2,
@@ -30,6 +31,13 @@ describe("DailyMissionCard", () => {
     expect(screen.getByText("现在在：数到100")).toBeInTheDocument();
     expect(screen.queryByText(/本周|本週|隔天/)).not.toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+  });
+
+  it("stops promising new material once every skill has been practised", () => {
+    render(<DailyMissionCard progress={{ ...progress, hasNewSkill: false }} hasDiagnostic hasActiveSession={false} reviewCount={2}
+        locale="zh" />);
+    expect(screen.getByText("先复习 2 个，再练熟学过的")).toBeInTheDocument();
+    expect(screen.queryByText(/再学 1 个新的/)).not.toBeInTheDocument();
   });
 
   it("shows today's completion without locking the subject", () => {

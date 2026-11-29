@@ -1,5 +1,6 @@
 import { SKILLS } from "../content/catalog";
 import { classifyMastery } from "./bkt";
+import { currentSkillFor } from "./dailyPlan";
 import { recommendedNextSkills } from "./session";
 import { singaporeDateKey } from "../rewards/rewardState";
 import type { ChildProfile, Subject } from "../lib/types";
@@ -11,6 +12,7 @@ export interface SubjectProgressView {
   stableCount: number;
   retainedCount: number;
   dueReviewCount: number;
+  hasNewSkill: boolean;
   todaySessions: number;
   todayCompleted: boolean;
   weeklySessions: number;
@@ -19,11 +21,10 @@ export interface SubjectProgressView {
 
 export function buildSubjectProgressView(child: ChildProfile, subject: Subject, now = new Date()): SubjectProgressView {
   const subjectSkills = SKILLS.filter((skill) => skill.subject === subject && child.settings.enabledSkills.includes(skill.id));
-  const recommended = recommendedNextSkills(child, subject, now)[0]?.skill;
   const latestAttempt = child.attempts
     .filter((attempt) => attempt.subject === subject)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const currentSkill = recommended
+  const currentSkill = currentSkillFor(child, subject, now)
     ?? subjectSkills.find((skill) => skill.id === latestAttempt?.skillId)
     ?? subjectSkills.find((skill) => child.evidence[skill.id]?.nEff > 0)
     ?? subjectSkills[0];
@@ -58,6 +59,7 @@ export function buildSubjectProgressView(child: ChildProfile, subject: Subject, 
     stableCount,
     retainedCount,
     dueReviewCount,
+    hasNewSkill: recommendedNextSkills(child, subject, now).some((item) => item.reason === "new-skill"),
     todaySessions,
     todayCompleted: todaySessions > 0,
     weeklySessions: weeklySessions.length,

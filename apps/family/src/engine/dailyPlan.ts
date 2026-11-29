@@ -37,7 +37,11 @@ function latestSubjectSkillId(child: ChildProfile, subject: Subject): string | n
   return attempts[0]?.skillId ?? null;
 }
 
-function currentSkillFor(child: ChildProfile, subject: Subject, now: Date) {
+/**
+ * 今天真正要盯的那个知识点：优先还没学过的新内容，其次需要再练，最后才轮到复习。
+ * 首页“Now: …”与每日计划共用这一个选择，避免两处说法不一致。
+ */
+export function currentSkillFor(child: ChildProfile, subject: Subject, now: Date) {
   const subjectSkills = SKILLS.filter((skill) => skill.subject === subject && child.settings.enabledSkills.includes(skill.id));
   if (subjectSkills.length === 0) return null;
   // "当前学习"要往前推，而不是被每天的复习任务占满：
