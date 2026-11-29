@@ -392,7 +392,7 @@ export const UI_COPY_EN = {
     reviewStatus: "Content was machine-organised and has not been reviewed line by line by a person.",
     practiced: (count: number) => `${count} ${count === 1 ? "skill" : "skills"} practised`,
     masteryCounts: (likely: number, secure: number) => `${likely} likely secure · ${secure} secure`,
-    weeklyProgress: (sessions: number, independentCorrect: number, due: number) => `${sessions} sessions this week · ${independentCorrect} independent correct${due > 0 ? ` · ${due} due for review` : ""}`,
+    weeklyProgress: (sessions: number, independentCorrect: number, due: number) => `${sessions} ${sessions === 1 ? "session" : "sessions"} this week · ${independentCorrect} correct on own${due === 1 ? " · 1 due for review" : due > 0 ? ` · ${due} due for review` : ""}`,
     empty: "There are no child profiles yet. Add a child first.",
     addChild: "Add a child",
     addFirstChild: "Add the first child",

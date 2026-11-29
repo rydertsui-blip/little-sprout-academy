@@ -309,6 +309,18 @@ export function completeSession(session: SessionRecord, child?: ChildProfile): S
   return { ...session, completedAt: session.completedAt ?? new Date().toISOString(), summary };
 }
 
+/**
+ * 正在进行的这一轮练习，下一题属于哪个知识点。
+ * 首页“现在在…”和家长建议都以它为准，别再另算一个答案。
+ */
+export function activeSessionSkillId(child: ChildProfile, subject: Subject): string | null {
+  const session = child.activeSessions[subject];
+  if (!session || session.completedAt) return null;
+  const answered = new Set(session.attempts.map((attempt) => attempt.questionId));
+  const nextId = session.plannedQuestionIds.find((questionId) => !answered.has(questionId));
+  return nextId ? getQuestionById(nextId)?.skillId ?? null : null;
+}
+
 export function recommendedNextSkills(child: ChildProfile, subject: Subject, now = new Date()): SkillRecommendation[] {
   const subjectSkills = SKILLS.filter((skill) => skill.subject === subject && child.settings.enabledSkills.includes(skill.id));
   const skillById = new Map(subjectSkills.map((skill) => [skill.id, skill]));

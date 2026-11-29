@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildSubjectProgressView } from "./progressView";
 import { createChildProfile } from "../lib/profile";
-import type { DailyPlan, SessionRecord } from "../lib/types";
+import type { DailyPlan, Question, SessionRecord } from "../lib/types";
+import { QUESTIONS } from "../content/catalog";
 
 function plan(dateKey: string, subject: "math" | "mandarin" | "english"): DailyPlan {
   return {
@@ -82,5 +83,28 @@ describe("subject progress view", () => {
     expect(progress.todayCompleted).toBe(false);
     expect(child.rewards.lifetimeStars).toBe(6);
     expect(child.evidence["math-count-100"].nEff).toBe(0);
+  });
+});
+
+describe("active session consistency", () => {
+  it("reports the skill of the next unanswered question while a session is running", () => {
+    const child = createChildProfile("小星", "star", new Date("2026-10-01T00:00:00.000Z"));
+    child.diagnostics.math = { completedAt: "2026-11-20T00:00:00.000Z", sessionId: "diagnostic" };
+    const pending = QUESTIONS.find((question: Question) => question.subject === "math" && question.skillId === "math-shapes")!;
+    const answered = QUESTIONS.find((question: Question) => question.subject === "math" && question.skillId === "math-count-100")!;
+    child.activeSessions.math = {
+      id: "active-math",
+      childId: child.id,
+      subject: "math",
+      kind: "practice",
+      length: 2,
+      startedAt: "2026-11-21T00:00:00.000Z",
+      completedAt: null,
+      plannedQuestionIds: [answered.id, pending.id],
+      attempts: [{ id: "a1", childId: child.id, questionId: answered.id, skillId: answered.skillId, subject: "math", correct: true, hintUsed: false, createdAt: "2026-11-21T00:01:00.000Z", sessionId: "active-math" }],
+      summary: []
+    };
+    const view = buildSubjectProgressView(child, "math", new Date("2026-11-21T00:02:00.000Z"));
+    expect(view.currentSkillId).toBe("math-shapes");
   });
 });

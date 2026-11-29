@@ -1,7 +1,7 @@
 import { SKILLS } from "../content/catalog";
 import { classifyMastery } from "./bkt";
 import { currentSkillFor } from "./dailyPlan";
-import { recommendedNextSkills } from "./session";
+import { activeSessionSkillId, recommendedNextSkills } from "./session";
 import { singaporeDateKey } from "../rewards/rewardState";
 import type { ChildProfile, Subject } from "../lib/types";
 
@@ -24,7 +24,9 @@ export function buildSubjectProgressView(child: ChildProfile, subject: Subject, 
   const latestAttempt = child.attempts
     .filter((attempt) => attempt.subject === subject)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const currentSkill = currentSkillFor(child, subject, now)
+  const activeSkillId = activeSessionSkillId(child, subject);
+  const currentSkill = (activeSkillId ? SKILLS.find((skill) => skill.id === activeSkillId) : null)
+    ?? currentSkillFor(child, subject, now)
     ?? subjectSkills.find((skill) => skill.id === latestAttempt?.skillId)
     ?? subjectSkills.find((skill) => child.evidence[skill.id]?.nEff > 0)
     ?? subjectSkills[0];
