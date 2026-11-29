@@ -3,7 +3,7 @@ import { createChildProfile } from "../lib/profile";
 import { buildChildInsights, buildSubjectInsight } from "./insights";
 
 describe("parent learning insights", () => {
-  it("prioritises a due review and explains the next action", () => {
+  it("shows the same next skill as the daily plan while still counting due reviews", () => {
     const child = createChildProfile("小星", "star");
     child.diagnostics.math = { completedAt: "2026-11-19T00:00:00Z", sessionId: "diagnostic" };
     child.evidence["math-add-sub-100"] = {
@@ -14,9 +14,9 @@ describe("parent learning insights", () => {
       dueAt: "2026-11-19T00:00:00Z"
     };
     const insight = buildSubjectInsight(child, "math", new Date("2026-11-20T10:00:00Z"));
-    expect(insight.nextSkillId).toBe("math-add-sub-100");
-    expect(insight.reason).toBe("review-due");
-    expect(insight.reasonText).toBe("到了复习时间");
+    expect(insight.reason).toBe("new-skill");
+    expect(insight.reasonText).toBe("可以开始新内容");
+    expect(child.evidence[insight.nextSkillId]?.nEff ?? 0).toBe(0);
     expect(insight.dueCount).toBe(1);
   });
 

@@ -945,7 +945,7 @@ describe("family learning app", () => {
     fireEvent.click(screen.getByRole("button", { name: "打开家庭学习区" }));
     await waitFor(() => expect(screen.getByText("今天谁来学习？")).toBeInTheDocument());
     await openParentSettings();
-    expect(screen.getByText("到了复习时间", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("可以开始新内容", { exact: false })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "导出答题记录" })).toBeInTheDocument();
     expect(screen.getByText(/课程参考 4 份新加坡教育部（MOE）资料，覆盖 44 条学习目标；0 条游戏内容还在补充，5 条书写目标暂不纳入，11 个知识点为课外补充/)).toBeInTheDocument();
     expect(screen.getByText(/尚未逐条人工复核/)).toBeInTheDocument();

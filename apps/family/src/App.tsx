@@ -1377,7 +1377,7 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
         ) : pendingWrong ? (
           <div ref={retryRef} className="answer-feedback retry-feedback" data-testid="retry-feedback" aria-live="polite">
             <div className="feedback-title"><Lightbulb aria-hidden="true" />{copy.session.retryTitle}</div>
-            <p>{hint}</p>
+            {hintOpen ? null : <p>{hint}</p>}
             <div className="retry-actions">
               <button className="primary-button compact-button" type="button" onClick={() => setPendingWrong(null)}>{copy.session.tryAgain}</button>
               <button className="quiet-button compact-button" type="button" onClick={showAnswer}>{copy.session.showAnswer}</button>
@@ -1666,8 +1666,8 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
                 <div className="child-weekly" aria-label={copy.parent.weeklyAria(child.name)}>
                   <p className="section-label">{copy.parent.weeklyTitle}</p>
                   <div className="child-weekly-grid">
-                    <div><strong>{weeklySessions}</strong><span>{copy.parent.weeklySessionsLabel}</span></div>
-                    <div><strong>{weeklyCorrect}<small> {copy.parent.questionUnit}</small></strong><span>{copy.parent.weeklyCorrectLabel}</span></div>
+                    <div><strong>{weeklySessions}</strong><span>{copy.parent.weeklySessionsLabel(weeklySessions)}</span></div>
+                    <div><strong>{weeklyCorrect}<small> {copy.parent.questionUnitFor(weeklyCorrect)}</small></strong><span>{copy.parent.weeklyCorrectLabel}</span></div>
                     <div><strong>{weeklyStable}</strong><span>{copy.parent.weeklyStableLabel}</span></div>
                     <div><strong>{weeklyDue}</strong><span>{copy.parent.weeklyDueLabel}</span></div>
                   </div>

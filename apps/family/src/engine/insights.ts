@@ -1,5 +1,6 @@
 import { SKILLS } from "../content/catalog";
 import { classifyMastery } from "./bkt";
+import { currentSkillFor } from "./dailyPlan";
 import { recommendedNextSkills, type RecommendationReason } from "./session";
 import type { ChildProfile, Subject } from "../lib/types";
 
@@ -31,7 +32,10 @@ export function buildSubjectInsight(child: ChildProfile, subject: Subject, now =
     .filter((skill) => skill.subject === subject && child.settings.enabledSkills.includes(skill.id))
     .map((skill) => child.evidence[skill.id])
     .filter(Boolean);
-  const next = recommendedNextSkills(child, subject, now)[0];
+  // 与每日计划同一个“今天练什么”，家长看到的建议不会和孩子的实际练习打架
+  const recommendations = recommendedNextSkills(child, subject, now);
+  const current = currentSkillFor(child, subject, now);
+  const next = recommendations.find((item) => item.skill.id === current?.id) ?? recommendations[0];
   const weekly = child.attempts.filter((attempt) => attempt.subject === subject && new Date(attempt.createdAt).getTime() >= weekStart);
   return {
     subject,
