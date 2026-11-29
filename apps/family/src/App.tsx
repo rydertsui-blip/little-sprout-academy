@@ -532,9 +532,8 @@ export default function App() {
 
   function startRecommendedLearning() {
     if (!activeChild) return;
-    const priority = { "review-due": 0, "prerequisite-gap": 1, "weak-skill": 2, "new-skill": 3 } as const;
-    const recommendation = buildChildInsights(activeChild).sort((a, b) => priority[a.reason] - priority[b.reason])[0];
-    const subject = recommendation?.subject ?? "math";
+    // 按钮上写的是哪一科（homeSubject），就进哪一科，避免文案和实际课程对不上
+    const subject = homeSubject;
     const voice = subject === "math" ? VOICE_LINES.startMath : subject === "mandarin" ? VOICE_LINES.startMandarin : VOICE_LINES.startEnglish;
     playOrSpeak(voice, "zh-CN");
     startSubject(subject);
