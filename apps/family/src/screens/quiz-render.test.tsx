@@ -2,6 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { QuizScreen } from "../App";
 import { QUESTIONS } from "../content/catalog";
+import { formatPromptText } from "../lib/formatPrompt";
 
 describe("all question render smoke", () => {
   it("renders every one of the 1052 questions without throwing", () => {
@@ -18,7 +19,7 @@ describe("all question render smoke", () => {
       );
       const prompt = container.querySelector('[data-testid="question-prompt"]');
       expect(prompt, question.id).toBeTruthy();
-      expect(prompt?.textContent, question.id).toBe(question.prompt);
+      expect(prompt?.textContent, question.id).toBe(formatPromptText(question.prompt));
       if (question.kind === "choice") {
         expect(container.querySelectorAll(".answer-option").length, question.id).toBe(3);
         expect(container.querySelector("[data-correct]"), question.id).toBeNull();
