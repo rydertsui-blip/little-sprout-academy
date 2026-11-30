@@ -637,6 +637,25 @@ describe("family learning app", () => {
     await waitFor(() => expect(screen.getByText("今天谁来学习？")).toBeInTheDocument());
   });
 
+  it("changes the parent PIN and invalidates the old one", async () => {
+    render(<App />);
+    await createFamilyWithChild("小安");
+    await openParentSettings();
+    fireEvent.click(screen.getByText("家长密码", { selector: "summary" }));
+    fireEvent.change(screen.getByLabelText("新密码（4–6 位数字）"), { target: { value: "1357" } });
+    fireEvent.change(screen.getByLabelText("再输一次新密码"), { target: { value: "1357" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存新密码" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("密码已更新"));
+    fireEvent.click(screen.getByRole("button", { name: "退出并锁定" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "输入家长密码" })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("家长密码"), { target: { value: "2468" } });
+    fireEvent.click(screen.getByRole("button", { name: "打开家庭学习区" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("密码不正确"));
+    fireEvent.change(screen.getByLabelText("家长密码"), { target: { value: "1357" } });
+    fireEvent.click(screen.getByRole("button", { name: "打开家庭学习区" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "孩子学习情况" })).toBeInTheDocument(), { timeout: 15000 });
+  }, 30000);
+
   it("runs a five-question ladder diagnostic and stores the child result", async () => {
     render(<App />);
     await createFamilyWithChild("小安");

@@ -362,6 +362,27 @@ export default function App() {
     }
   }
 
+  async function changeParentPin(nextPin: string): Promise<{ ok: boolean; error?: string }> {
+    const current = householdRef.current;
+    if (!current) return { ok: false, error: "家庭数据尚未载入" };
+    if (!validatePin(nextPin)) return { ok: false, error: "PIN 必须是 4 到 6 位数字" };
+    try {
+      await persistQueueRef.current;
+      const pinSalt = createSalt();
+      const pinHash = await hashPin(nextPin, pinSalt);
+      const next = { ...current, pinSalt, pinHash };
+      const sealed = await createEncryptedHousehold(next, nextPin);
+      const written = writeEncryptedEnvelope(sealed.envelope);
+      if (!written.ok) return { ok: false, error: written.error };
+      encryptionKeyRef.current = sealed.key;
+      setEncryptedEnvelope(sealed.envelope);
+      applyHousehold(next);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
   async function handleLegacyUnlock(pin: string) {
     if (!household) return;
     try {
@@ -672,7 +693,7 @@ export default function App() {
   };
 
   if (screen === "parent") {
-    return <>{storageBanner}<ParentDashboard household={household} locale={systemLocale} onSetSystemLocale={(locale) => commitHousehold((current) => ({ ...current, uiLocale: locale }))} onBack={backToProfiles} onAddChild={addChild} onDeleteChild={deleteChild} onUpdateChild={updateChild} onLock={lockHousehold} onImport={importBackup} onOpenChildNotebook={(childId, tab) => { setActiveChildId(childId); setNotebookTab(tab); setScreen("notebook"); }} /></>;
+    return <>{storageBanner}<ParentDashboard household={household} locale={systemLocale} onSetSystemLocale={(locale) => commitHousehold((current) => ({ ...current, uiLocale: locale }))} onBack={backToProfiles} onAddChild={addChild} onDeleteChild={deleteChild} onUpdateChild={updateChild} onLock={lockHousehold} onImport={importBackup} onChangePin={changeParentPin} onOpenChildNotebook={(childId, tab) => { setActiveChildId(childId); setNotebookTab(tab); setScreen("notebook"); }} /></>;
   }
 
   if (screen === "handwriting" && activeChild) {
@@ -1485,17 +1506,44 @@ function SessionResult({ child, subject, kind, session, summary, reward, onDone,
   );
 }
 
-function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddChild, onDeleteChild, onUpdateChild, onLock, onImport, onOpenChildNotebook }: { household: HouseholdState; locale: Locale; onSetSystemLocale: (locale: Locale) => Promise<boolean>; onBack: () => void; onAddChild: (child: ChildProfile) => Promise<boolean>; onDeleteChild: (childId: string) => Promise<boolean>; onUpdateChild: (childId: string, update: (child: ChildProfile) => ChildProfile) => Promise<boolean>; onLock: () => void | Promise<void>; onImport: (household: HouseholdState) => void; onOpenChildNotebook?: (childId: string, tab: "notebook" | "worksheet") => void }) {
+function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddChild, onDeleteChild, onUpdateChild, onLock, onImport, onChangePin, onOpenChildNotebook }: { household: HouseholdState; locale: Locale; onSetSystemLocale: (locale: Locale) => Promise<boolean>; onBack: () => void; onAddChild: (child: ChildProfile) => Promise<boolean>; onDeleteChild: (childId: string) => Promise<boolean>; onUpdateChild: (childId: string, update: (child: ChildProfile) => ChildProfile) => Promise<boolean>; onLock: () => void | Promise<void>; onImport: (household: HouseholdState) => void; onChangePin: (pin: string) => Promise<{ ok: boolean; error?: string }>; onOpenChildNotebook?: (childId: string, tab: "notebook" | "worksheet") => void }) {
   const copy = uiCopyFor(locale);
   const [showAddChild, setShowAddChild] = useState(false);
   const [editingChild, setEditingChild] = useState<ChildProfile | null>(null);
   const [storageHealth, setStorageHealth] = useState<StorageHealth | null>(null);
   const [storageNotice, setStorageNotice] = useState("");
   const now = new Date();
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [pinMessage, setPinMessage] = useState("");
+  const [pinSaving, setPinSaving] = useState(false);
 
   useEffect(() => {
     void getStorageHealth().then(setStorageHealth);
   }, [household]);
+
+  async function submitPinChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPinMessage("");
+    if (newPin !== confirmPin) {
+      setPinMessage(copy.parent.pinMismatch);
+      return;
+    }
+    if (!validatePin(newPin)) {
+      setPinMessage(copy.parent.pinInvalid);
+      return;
+    }
+    setPinSaving(true);
+    const result = await onChangePin(newPin);
+    setPinSaving(false);
+    if (!result.ok) {
+      setPinMessage(result.error ?? copy.parent.pinInvalid);
+      return;
+    }
+    setNewPin("");
+    setConfirmPin("");
+    setPinMessage(copy.parent.pinChanged);
+  }
 
   function resetSubject(child: ChildProfile, subject: Subject) {
     if (!window.confirm(copy.parent.resetConfirm(subjectName(subject, locale)))) return;
@@ -1630,6 +1678,16 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
                 </div>
               ) : null}
             </div>
+          </details>
+          <details className="data-tools security-tools">
+            <summary><ShieldCheck aria-hidden="true" />{copy.parent.security}</summary>
+            <form className="data-tools-body pin-change-form" onSubmit={submitPinChange}>
+              <p className="storage-note">{copy.parent.securityHint}</p>
+              <label><span>{copy.parent.newPin}</span><input aria-label={copy.parent.newPin} type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={newPin} onChange={(event) => { setNewPin(event.target.value.replace(/[^0-9]/g, "")); setPinMessage(""); }} /></label>
+              <label><span>{copy.parent.confirmNewPin}</span><input aria-label={copy.parent.confirmNewPin} type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={confirmPin} onChange={(event) => { setConfirmPin(event.target.value.replace(/[^0-9]/g, "")); setPinMessage(""); }} /></label>
+              <button className="primary-button compact-button" type="submit" disabled={pinSaving}>{copy.parent.savePin}</button>
+              {pinMessage ? <p className="form-note" role="status">{pinMessage}</p> : null}
+            </form>
           </details>
         </div>
         {household.children.length === 0 ? (
