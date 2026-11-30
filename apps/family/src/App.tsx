@@ -10,7 +10,7 @@ import { buildChildInsights } from "./engine/insights";
 import { buildDailyPlan, createDailySession, singaporeDateKey } from "./engine/dailyPlan";
 import { buildSubjectProgressView, unfinishedSessionSubject } from "./engine/progressView";
 import { formatPromptText } from "./lib/formatPrompt";
-import { MAX_ATTEMPTS_PER_HOUSEHOLD, pruneHouseholdHistory } from "./lib/retention";
+import { MAX_ATTEMPTS_PER_CHILD, MAX_ATTEMPTS_PER_HOUSEHOLD, pruneHouseholdHistory } from "./lib/retention";
 import { playOrSpeak, stopAudio } from "./lib/audio";
 import { playSfx, setSfxMuted } from "./lib/sfx";
 import { preAnswerAudio } from "./lib/questionAudio";
@@ -1680,7 +1680,7 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
                   {storageNotice ? <span className="storage-note">{storageNotice}</span> : null}
                 </div>
               ) : null}
-              {household.children.reduce((sum, child) => sum + child.attempts.length, 0) >= MAX_ATTEMPTS_PER_HOUSEHOLD ? <p className="storage-note">{copy.parent.historyCapNote}</p> : null}
+              {household.children.some((child) => child.attempts.length >= MAX_ATTEMPTS_PER_CHILD) || household.children.reduce((sum, child) => sum + child.attempts.length, 0) >= MAX_ATTEMPTS_PER_HOUSEHOLD ? <p className="storage-note">{copy.parent.historyCapNote}</p> : null}
             </div>
           </details>
           <details className="data-tools security-tools">
