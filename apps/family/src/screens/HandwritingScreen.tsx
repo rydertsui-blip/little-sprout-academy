@@ -402,7 +402,7 @@ export default function HandwritingScreen({
                 <div className="handwriting-character"><span>{entry.character}</span><small>{entry.pinyin}</small></div>
                 <div><h2>{entry.word} <small style={{ fontSize: "0.85rem", opacity: 0.75 }}>({entry.structure})</small></h2><p>{entry.tip}</p></div>
               </div>
-              <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto 0.5rem" }}>
+              <div className="handwriting-pinyin">
                 <PinyinBlendBar char={entry.character} compact />
               </div>
               <div key="hanzi-writer-target" ref={targetRef} className="hanzi-target" aria-label={`${entry.character} 笔顺练习区`} />

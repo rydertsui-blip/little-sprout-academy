@@ -192,7 +192,7 @@ export default function StorybookScreen({
   return (
     <div className="app-shell">
       <ConfettiBurst active={quizCorrect} triggerKey={activeBook?.id} />
-      <header className="app-header">
+      <header className="app-header storybook-header">
         <button
           className="brand-button"
           type="button"
