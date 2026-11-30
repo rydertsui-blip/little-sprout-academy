@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createEncryptedHousehold, parseHouseholdBackup, readHousehold, saveEncryptedHousehold, saveHousehold, unlockEncryptedHousehold } from "./storage";
+import { createEncryptedHousehold, decryptHouseholdWithKey, parseHouseholdBackup, readHousehold, saveEncryptedHousehold, saveHousehold, unlockEncryptedHousehold } from "./storage";
 import { createChildProfile } from "./profile";
 import { SKILLS } from "../content/catalog";
 
@@ -266,6 +266,10 @@ describe("household storage", () => {
     const saved = await saveEncryptedHousehold(unlocked.household, sealed.key);
     expect(saved.ok).toBe(true);
     expect(localStorage.getItem(KEY)).not.toContain("小树");
+    const reread = readHousehold();
+    if (reread.status !== "encrypted") throw new Error("expected encrypted envelope");
+    const synced = await decryptHouseholdWithKey(reread.envelope, sealed.key);
+    expect(synced.children[0].settings.sessionLength).toBe(6);
   });
 
   it("validates a portable household backup before import", () => {

@@ -395,9 +395,8 @@ export async function createEncryptedHousehold(household: HouseholdState, pin: s
   return { envelope: await encryptHouseholdWithKey(household, key), key };
 }
 
-export async function unlockEncryptedHousehold(envelope: EncryptedEnvelope, pin: string): Promise<{ household: HouseholdState; key: CryptoKey }> {
+export async function decryptHouseholdWithKey(envelope: EncryptedEnvelope, key: CryptoKey): Promise<HouseholdState> {
   const validatedEnvelope = envelopeSchema.parse(envelope);
-  const key = await deriveEncryptionKey(pin, validatedEnvelope.kdfSalt);
   const iv = base64ToBytes(validatedEnvelope.iv) as unknown as BufferSource;
   const ciphertext = base64ToBytes(validatedEnvelope.ciphertext) as unknown as BufferSource;
   const plaintext = await crypto.subtle.decrypt(
@@ -405,7 +404,13 @@ export async function unlockEncryptedHousehold(envelope: EncryptedEnvelope, pin:
     key,
     ciphertext
   );
-  return { household: migrateHousehold(JSON.parse(new TextDecoder().decode(plaintext))), key };
+  return migrateHousehold(JSON.parse(new TextDecoder().decode(plaintext)));
+}
+
+export async function unlockEncryptedHousehold(envelope: EncryptedEnvelope, pin: string): Promise<{ household: HouseholdState; key: CryptoKey }> {
+  const validatedEnvelope = envelopeSchema.parse(envelope);
+  const key = await deriveEncryptionKey(pin, validatedEnvelope.kdfSalt);
+  return { household: await decryptHouseholdWithKey(validatedEnvelope, key), key };
 }
 
 export function writeEncryptedEnvelope(envelope: EncryptedEnvelope): SaveResult {

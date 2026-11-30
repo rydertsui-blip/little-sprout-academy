@@ -30,10 +30,12 @@ import { applyRewardEvent, getRedeemableCompanionIds, redeemCompanion, setActive
 import {
   clearHousehold,
   createEncryptedHousehold,
+  decryptHouseholdWithKey,
   flushStorageWrites,
   parseHouseholdBackup,
   readHousehold,
   saveEncryptedHousehold,
+  storageKeyName,
   unlockEncryptedHousehold,
   writeEncryptedEnvelope,
   type EncryptedEnvelope
@@ -261,6 +263,31 @@ export default function App() {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   }, [screen]);
+
+  useEffect(() => {
+    // 另一个标签页写入后同步解密，避免两个窗口各写各的、把对方刚保存的记录覆盖掉
+    async function syncFromAnotherTab(event: StorageEvent) {
+      if (event.key !== storageKeyName()) return;
+      const key = encryptionKeyRef.current;
+      if (!key) return;
+      if (!event.newValue) {
+        window.location.reload();
+        return;
+      }
+      const read = readHousehold();
+      if (read.status !== "encrypted") return;
+      try {
+        const next = await decryptHouseholdWithKey(read.envelope, key);
+        applyHousehold(next);
+        setEncryptedEnvelope(read.envelope);
+      } catch {
+        // 另一标签页改了家长密码，本页的旧密钥已失效，重载后重新解锁
+        window.location.reload();
+      }
+    }
+    window.addEventListener("storage", syncFromAnotherTab);
+    return () => window.removeEventListener("storage", syncFromAnotherTab);
+  }, []);
 
   const storageBanner = storageError ? <div className="storage-banner" role="alert">{ui.storageError}</div> : null;
 
