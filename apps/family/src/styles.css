@@ -2350,6 +2350,7 @@ input { min-height: 52px; padding: 10px 14px; border: var(--border); border-radi
   font-size: 10px;
   font-weight: 900;
 }
+.badge-wall-card.is-locked .badge-wall-progress { color: #2f3f4d; }
 .badge-wall-progress.is-done {
   background: #cce8c9;
   color: #1f5934;
