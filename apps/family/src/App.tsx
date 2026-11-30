@@ -9,6 +9,7 @@ import { classifyMastery, createSkillEvidence } from "./engine/bkt";
 import { buildChildInsights } from "./engine/insights";
 import { buildDailyPlan, createDailySession, singaporeDateKey } from "./engine/dailyPlan";
 import { buildSubjectProgressView, unfinishedSessionSubject } from "./engine/progressView";
+import { formatPromptText } from "./lib/formatPrompt";
 import { playOrSpeak, stopAudio } from "./lib/audio";
 import { playSfx, setSfxMuted } from "./lib/sfx";
 import { preAnswerAudio } from "./lib/questionAudio";
@@ -1325,7 +1326,7 @@ export function QuizScreen({ question, feedback, onAnswer, onNext, isNewSkill, o
         {question.displayCharacter ? <div className="character-display">{question.displayCharacter}</div> : null}
         {question.image ? <img className="question-image" src={`./assets/images/${question.image}.png`} alt="" /> : null}
         {question.kind !== "match" ? <p className="question-instruction">{question.instruction}</p> : null}
-        <h2 data-testid="question-prompt" data-question-id={question.id}>{question.prompt}</h2>
+        <h2 data-testid="question-prompt" data-question-id={question.id}>{formatPromptText(question.prompt)}</h2>
         {question.subject === "math" ? <MathTool question={question} hintActive={hintActive} /> : null}
         {["english-sentence-order", "mandarin-word-order", "mandarin-conjunctions-complex", "mandarin-idioms-classics", "english-science-nature"].includes(question.skillId) ? <LanguageTool question={question} hintActive={hintActive} /> : null}
         {question.subject === "mandarin" ? <PinyinTool question={question} hintActive={hintActive} /> : null}
