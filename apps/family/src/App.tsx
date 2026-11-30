@@ -10,6 +10,7 @@ import { buildChildInsights } from "./engine/insights";
 import { buildDailyPlan, createDailySession, singaporeDateKey } from "./engine/dailyPlan";
 import { buildSubjectProgressView, unfinishedSessionSubject } from "./engine/progressView";
 import { formatPromptText } from "./lib/formatPrompt";
+import { MAX_ATTEMPTS_PER_HOUSEHOLD, pruneHouseholdHistory } from "./lib/retention";
 import { playOrSpeak, stopAudio } from "./lib/audio";
 import { playSfx, setSfxMuted } from "./lib/sfx";
 import { preAnswerAudio } from "./lib/questionAudio";
@@ -313,7 +314,8 @@ export default function App() {
           setStorageError("当前会话没有可用的加密密钥，请重新解锁");
           return false;
         }
-        const next = update(current);
+        // 历史记录超过上限时只裁最旧的作答/会话，避免撞上 localStorage 配额
+        const next = pruneHouseholdHistory(update(current));
         const result = await saveEncryptedHousehold(next, key);
         if (!result.ok) {
           setStorageError(result.error);
@@ -1678,6 +1680,7 @@ function ParentDashboard({ household, locale, onSetSystemLocale, onBack, onAddCh
                   {storageNotice ? <span className="storage-note">{storageNotice}</span> : null}
                 </div>
               ) : null}
+              {household.children.reduce((sum, child) => sum + child.attempts.length, 0) >= MAX_ATTEMPTS_PER_HOUSEHOLD ? <p className="storage-note">{copy.parent.historyCapNote}</p> : null}
             </div>
           </details>
           <details className="data-tools security-tools">
