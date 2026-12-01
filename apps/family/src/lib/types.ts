@@ -56,6 +56,8 @@ export interface ChoiceQuestion extends QuestionBase {
   kind: "choice";
   options: string[];
   correctAnswer: string;
+  /** Authored mistake tags keyed by the wrong option text. */
+  distractorTags?: Record<string, ErrorTag>;
 }
 
 export interface MatchPair {
@@ -159,6 +161,8 @@ export interface SpeakingRecord {
 export type ErrorTag =
   | "place-value"
   | "regroup"
+  | "smaller-from-larger"
+  | "borrow-across-zero"
   | "operation-swap"
   | "off-by-one"
   | "digit-order"

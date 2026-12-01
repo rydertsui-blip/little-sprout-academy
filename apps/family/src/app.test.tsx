@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App, { QuizScreen } from "./App";
-import { QUESTIONS, SKILLS } from "./content/catalog";
+import { CONTENT_VERSION, QUESTIONS, SKILLS } from "./content/catalog";
 import { AUDIO_ASSETS } from "./content/audioAssets";
 import { hashPin } from "./lib/pin";
 import { createEncryptedHousehold, flushStorageWrites, readHousehold, saveHousehold, unlockEncryptedHousehold, writeEncryptedEnvelope } from "./lib/storage";
@@ -989,7 +989,7 @@ describe("family learning app", () => {
     await waitFor(() => expect(screen.getByText("今天谁来学习？")).toBeInTheDocument());
     await openParentSettings();
     expect(screen.getByText(/版本 0\.9\.0/)).toBeInTheDocument();
-    expect(screen.getByText(/内容 pilot-23/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`内容 ${CONTENT_VERSION}`))).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/本机家庭数据/)).toBeInTheDocument());
     fireEvent.click(screen.getByLabelText("高对比"));
     await waitFor(async () => expect((await savedHousehold()).children[0].settings.highContrast).toBe(true));

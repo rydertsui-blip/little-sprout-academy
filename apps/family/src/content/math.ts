@@ -1,5 +1,6 @@
 import type { ChoiceQuestion, Skill, TransferLevel } from "../lib/types";
 import { createContentAudit } from "./audit";
+import { borrowAcrossZero, inferDistractorTags, smallerFromLarger } from "../lib/distractorTags";
 
 interface MathDepthSeed {
   prompt: string;
@@ -21,6 +22,8 @@ function uniqueOptions(answer: string, distractors: string[]): string[] {
 
 function makeMathQuestion(skill: Skill, index: number, prompt: string, answer: string, distractors: string[], explanation: string, template: string, explicitDifficulty?: 1 | 2 | 3 | 4 | 5): ChoiceQuestion {
   const transferLevel: TransferLevel = /story|change|share|graph|daily|money/.test(template) ? "near-transfer" : "same-context";
+  const options = uniqueOptions(answer, distractors);
+  const distractorTags = inferDistractorTags(prompt, answer, options);
   return {
     id: `q-${skill.id}-${index + 1}`,
     subject: "math",
@@ -28,8 +31,9 @@ function makeMathQuestion(skill: Skill, index: number, prompt: string, answer: s
     kind: "choice",
     prompt,
     instruction: "Tap the correct answer.",
-    options: uniqueOptions(answer, distractors),
+    options,
     correctAnswer: answer,
+    ...(Object.keys(distractorTags).length > 0 ? { distractorTags } : {}),
     explanation,
     difficulty: explicitDifficulty ?? (index < 2 ? 1 : index < 4 ? 2 : 3),
     template,
@@ -44,6 +48,15 @@ function makeMathQuestion(skill: Skill, index: number, prompt: string, answer: s
 }
 
 const numericDistractors = (answer: number) => [answer - 1, answer + 1, answer + 10].map(String);
+
+/** One slip by one, plus one misconception worth naming, instead of two near misses. */
+function arithmeticDistractors(a: number, op: "+" | "-", b: number, answer: number): string[] {
+  const wrong: number[] = [answer - 1];
+  const diagnostic = op === "-" ? borrowAcrossZero(a, b) ?? smallerFromLarger(a, b) : answer + 10;
+  if (diagnostic !== null && diagnostic !== answer && !wrong.includes(diagnostic)) wrong.push(diagnostic);
+  if (wrong.length < 2) wrong.push(answer + 1);
+  return wrong.map(String);
+}
 
 export function buildMathQuestions(skill: Skill): ChoiceQuestion[] {
   const q: ChoiceQuestion[] = [];
@@ -103,7 +116,7 @@ export function buildMathQuestions(skill: Skill): ChoiceQuestion[] {
     }
     case "math-add-sub-100": {
       const data: Array<[number, "+" | "-", number, number]> = [[23, "+", 14, 37], [52, "+", 31, 83], [67, "-", 32, 35], [84, "-", 51, 33], [45, "+", 23, 68], [79, "-", 26, 53]];
-      data.forEach(([a, op, b, answer], index) => q.push(makeMathQuestion(skill, index, `${a} ${op} ${b} = ?`, String(answer), [answer - 2, answer + 2, answer + 10].map(String), `Start with ${a}, then ${op === "+" ? "add" : "subtract"} ${b}. The answer is ${answer}.`, op === "+" ? "addition" : "subtraction")));
+      data.forEach(([a, op, b, answer], index) => q.push(makeMathQuestion(skill, index, `${a} ${op} ${b} = ?`, String(answer), arithmeticDistractors(a, op, b, answer), `Start with ${a}, then ${op === "+" ? "add" : "subtract"} ${b}. The answer is ${answer}.`, op === "+" ? "addition" : "subtraction")));
       break;
     }
     case "math-two-step-problems": {
@@ -364,12 +377,12 @@ function buildMathDepthSeeds(skillId: string): MathDepthSeed[] {
       return items.map(([a, operation, b, template], index) => {
         const answer = operation === "+" ? a + b : a - b;
         const prompt = index === 4 ? `A basket has ${a} oranges. ${b} more are put in. How many oranges are there?` : `${a} ${operation} ${b} = ?`;
-        return seed(prompt, answer, [answer - 1, answer + 1, answer + 10], `Regroup where needed: ${a} ${operation} ${b} = ${answer}.`, template, index < 2 ? 2 : 3);
+        return seed(prompt, answer, arithmeticDistractors(a, operation, b, answer), `Regroup where needed: ${a} ${operation} ${b} = ${answer}.`, template, index < 2 ? 2 : 3);
       }).concat([
         seed("57 + 26 = ?", 83, [82, 84, 93], "7 + 6 = 13, regroup the ten: 57 + 26 = 83.", "regrouping", 2),
-        seed("74 − 38 = ?", 36, [35, 37, 46], "14 − 8 = 6 and 6 − 3 = 3, so 74 − 38 = 36.", "regrouping", 2),
+        seed("74 − 38 = ?", 36, [35, 44], "14 − 8 = 6 and 6 − 3 = 3, so 74 − 38 = 36.", "regrouping", 2),
         seed("45 + 37 = ?", 82, [81, 83, 92], "5 + 7 = 12, regroup the ten: 45 + 37 = 82.", "place-value-trade", 3),
-        seed("91 − 45 = ?", 46, [45, 47, 56], "11 − 5 = 6 and 8 − 4 = 4, so 91 − 45 = 46.", "algorithm-step", 3),
+        seed("91 − 45 = ?", 46, [47, 54], "11 − 5 = 6 and 8 − 4 = 4, so 91 − 45 = 46.", "algorithm-step", 3),
         seed("A shop has 48 pencils. 27 more are delivered. How many pencils are there?", 75, [74, 76, 85], "48 + 27 = 75 pencils.", "story-regroup", 3)
       ]);
     }
@@ -381,7 +394,7 @@ function buildMathDepthSeeds(skillId: string): MathDepthSeed[] {
         return seed(prompt, answer, [answer - 10, answer + 10, answer + 100], `Align the places and calculate: ${a} ${operation} ${b} = ${answer}.`, template, index < 2 ? 3 : 4);
       }).concat([
         seed("367 + 245 = ?", 612, [602, 622, 712], "367 + 245 = 612.", "three-digit", 3),
-        seed("804 − 357 = ?", 447, [437, 457, 547], "804 − 357 = 447.", "three-digit", 4),
+        seed("804 − 357 = ?", 447, [437, 547], "804 − 357 = 447.", "three-digit", 4),
         seed("529 + 284 = ?", 813, [803, 823, 913], "Align the places: 529 + 284 = 813.", "column-operation", 4),
         seed("600 + 70 = ?", 670, [660, 770, 607], "6 hundreds and 7 tens make 670.", "decomposition", 2),
         seed("A school has 605 chairs. 178 more chairs are bought. How many chairs are there?", 783, [773, 793, 883], "605 + 178 = 783 chairs.", "story-change", 4)

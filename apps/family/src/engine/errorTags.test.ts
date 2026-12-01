@@ -52,6 +52,26 @@ describe("error tags", () => {
     expect(classifyError(question, "5")).toBe("off-by-one");
   });
 
+  it("names smaller-from-larger subtraction instead of a generic tens slip", () => {
+    const question = choice({ prompt: "What is 52 - 27?", correctAnswer: "25", options: ["25", "35", "79"] });
+    expect(classifyError(question, "35")).toBe("smaller-from-larger");
+  });
+
+  it("names borrowing across a zero", () => {
+    const question = choice({ prompt: "What is 602 - 437?", correctAnswer: "165", options: ["165", "265", "175"] });
+    expect(classifyError(question, "265")).toBe("borrow-across-zero");
+  });
+
+  it("prefers an authored distractor tag over the generic heuristic", () => {
+    const question = choice({
+      prompt: "What is 52 - 27?",
+      correctAnswer: "25",
+      options: ["25", "35", "79"],
+      distractorTags: { "35": "regroup" }
+    });
+    expect(classifyError(question, "35")).toBe("regroup");
+  });
+
   it("catches tone confusion in pinyin", () => {
     const question = choice({
       prompt: "Which pinyin is correct for 妈?",
@@ -90,5 +110,7 @@ describe("error tags", () => {
     expect(topErrorTag(child, "math-two-digit-addition")).toEqual({ tag: "place-value", count: 2 });
     expect(errorTagLine("place-value", "zh")).toContain("十位");
     expect(errorTagLine("place-value", "en")).toContain("tens");
+    expect(errorTagLine("smaller-from-larger", "zh")).toContain("借");
+    expect(errorTagLine("borrow-across-zero", "en")).toContain("hundreds");
   });
 });

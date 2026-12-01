@@ -1,4 +1,5 @@
 import type { ChildProfile, ErrorTag, Locale, Question } from "../lib/types";
+import { borrowAcrossZero, parseArithmeticPrompt, smallerFromLarger } from "../lib/distractorTags";
 
 /**
  * 从"孩子实际选了什么"反推错因。不是诊断结论，是给大人看的高频模式提示：
@@ -11,6 +12,8 @@ export function classifyError(question: Question, chosenAnswer: string): ErrorTa
   if (question.kind === "choice") {
     const correct = question.correctAnswer.trim();
     if (correct && chosen === correct) return "guess";
+    const authored = question.distractorTags?.[chosen];
+    if (authored) return authored;
     const tone = toneTag(question, chosen, correct);
     if (tone) return tone;
     const number = numberTag(question, chosen, correct);
@@ -50,6 +53,18 @@ function numberTag(question: Question, chosen: string, correct: string): ErrorTa
   const chosenValue = parseNumber(chosen);
   const correctValue = parseNumber(correct);
   if (chosenValue === null || correctValue === null) return null;
+  const expression = parseArithmeticPrompt(question.prompt);
+  if (expression) {
+    if (expression.op === "-") {
+      const sfl = smallerFromLarger(expression.a, expression.b);
+      if (sfl !== null && sfl !== correctValue && chosenValue === sfl) return "smaller-from-larger";
+      const baz = borrowAcrossZero(expression.a, expression.b);
+      if (baz !== null && baz !== correctValue && chosenValue === baz) return "borrow-across-zero";
+      if (chosenValue === expression.a + expression.b) return "operation-swap";
+    } else if (chosenValue === Math.abs(expression.a - expression.b)) {
+      return "operation-swap";
+    }
+  }
   if (isDigitReversal(chosenValue, correctValue)) return "digit-order";
   const diff = chosenValue - correctValue;
   if (Math.abs(diff) === 1) return "off-by-one";
@@ -130,6 +145,8 @@ export function topErrorTag(child: ChildProfile, skillId: string, minCount = 2):
 const TAG_LINES: Record<Exclude<ErrorTag, "guess">, { zh: string; en: string }> = {
   "place-value": { zh: "小提示：这题的数字分十位和个位，先分开算再加起来。", en: "Tip: split the numbers into tens and ones before adding." },
   regroup: { zh: "小提示：个位不够减时，先向十位借一个十。", en: "Tip: when the ones are not enough, borrow a ten first." },
+  "smaller-from-larger": { zh: "小提示：个位不够减时，别总用大数减小数，要向十位借一个十。", en: "Tip: when a ones digit is too small, regroup a ten instead of always subtracting the smaller digit from the larger." },
+  "borrow-across-zero": { zh: "小提示：十位是 0 时，要向百位借，十位留下 9 再减。", en: "Tip: when the tens digit is 0, borrow from the hundreds and leave 9 in the tens." },
   "operation-swap": { zh: "小提示：先看清楚是合起来还是拿走，别把加法做成减法。", en: "Tip: check whether the story joins or takes away before choosing plus or minus." },
   "off-by-one": { zh: "小提示：数一数的时候别漏掉第一个或最后一个。", en: "Tip: count carefully — don't skip the first or last one." },
   "digit-order": { zh: "小提示：写完答案反过来读一遍，看看位置有没有写反。", en: "Tip: read your answer backwards to check the digits are not swapped." },
