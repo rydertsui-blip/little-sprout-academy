@@ -20,6 +20,7 @@ export function classifyError(question: Question, chosenAnswer: string): ErrorTa
     if (number) return number;
     const spelling = spellingTag(question, chosen, correct);
     if (spelling) return spelling;
+    if (/inference/i.test(question.skillId)) return "inference-gap";
     if (isReadingSkill(question.skillId)) return "keyword-miss";
     return "guess";
   }
@@ -151,6 +152,7 @@ const TAG_LINES: Record<Exclude<ErrorTag, "guess">, { zh: string; en: string }> 
   "off-by-one": { zh: "小提示：数一数的时候别漏掉第一个或最后一个。", en: "Tip: count carefully — don't skip the first or last one." },
   "digit-order": { zh: "小提示：写完答案反过来读一遍，看看位置有没有写反。", en: "Tip: read your answer backwards to check the digits are not swapped." },
   "keyword-miss": { zh: "小提示：回到短文里找题目问的那个词，答案就在它旁边。", en: "Tip: go back to the passage and find the exact word the question asks about." },
+  "inference-gap": { zh: "小提示：答案没有直接写出来，把短文里的两条线索连起来想一想。", en: "Tip: the answer is not stated directly — connect two clues from the passage." },
   spelling: { zh: "小提示：慢慢把每个字母读出来，再看看少了哪一个。", en: "Tip: sound out each letter slowly and spot the missing one." },
   tone: { zh: "小提示：这个音节的字母对了，声调记号再看一次。", en: "Tip: the letters are right — check the tone mark once more." },
   "sound-confusion": { zh: "小提示：这两个音开头不一样，听清楚第一个音再选。", en: "Tip: these two sounds start differently — listen to the first sound." },

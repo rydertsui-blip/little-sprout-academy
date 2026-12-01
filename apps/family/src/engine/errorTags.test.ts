@@ -105,6 +105,14 @@ describe("error tags", () => {
     expect(classifyError(question, "becuase")).toBe("spelling");
   });
 
+  it("uses an inference hint instead of a keyword hint on inference questions", () => {
+    const inference = QUESTIONS.find((item) => item.kind === "choice" && /inference/.test(item.skillId)) as ChoiceQuestion;
+    const wrong = inference.options.find((option) => option !== inference.correctAnswer)!;
+    expect(classifyError(inference, wrong)).toBe("inference-gap");
+    expect(errorTagLine("inference-gap", "zh")).toContain("线索");
+    expect(errorTagLine("inference-gap", "en")).toContain("clues");
+  });
+
   it("falls back to keyword-miss on reading questions", () => {
     const reading = QUESTIONS.find((item) => item.kind === "choice" && /reading|inference/.test(item.skillId));
     expect(reading).toBeTruthy();

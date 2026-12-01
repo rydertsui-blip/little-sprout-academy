@@ -167,6 +167,7 @@ export type ErrorTag =
   | "off-by-one"
   | "digit-order"
   | "keyword-miss"
+  | "inference-gap"
   | "spelling"
   | "tone"
   | "grammar-tense"
