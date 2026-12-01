@@ -153,7 +153,11 @@ const TAG_LINES: Record<Exclude<ErrorTag, "guess">, { zh: string; en: string }> 
   "keyword-miss": { zh: "小提示：回到短文里找题目问的那个词，答案就在它旁边。", en: "Tip: go back to the passage and find the exact word the question asks about." },
   spelling: { zh: "小提示：慢慢把每个字母读出来，再看看少了哪一个。", en: "Tip: sound out each letter slowly and spot the missing one." },
   tone: { zh: "小提示：这个音节的字母对了，声调记号再看一次。", en: "Tip: the letters are right — check the tone mark once more." },
-  "sound-confusion": { zh: "小提示：这两个音开头不一样，听清楚第一个音再选。", en: "Tip: these two sounds start differently — listen to the first sound." }
+  "sound-confusion": { zh: "小提示：这两个音开头不一样，听清楚第一个音再选。", en: "Tip: these two sounds start differently — listen to the first sound." },
+  "grammar-tense": { zh: "小提示：先找 yesterday、right now 这样的时间词，再决定动词时态。", en: "Tip: find the time words like yesterday or right now before choosing the verb tense." },
+  "grammar-form": { zh: "小提示：把选项放回句子，检查词形、单复数和搭配。", en: "Tip: put the option back into the sentence and check its form, number and partner words." },
+  "connector-logic": { zh: "小提示：看看前后两句是原因、转折还是先后，再选连接词。", en: "Tip: check whether the two parts give a reason, a contrast or a sequence before choosing the connector." },
+  "vocabulary-context": { zh: "小提示：把每个词放回句子里读一遍，看看意思通不通。", en: "Tip: read each word inside the sentence to see which meaning fits." }
 };
 
 export function errorTagLine(tag: ErrorTag, locale: Locale = "zh"): string | null {

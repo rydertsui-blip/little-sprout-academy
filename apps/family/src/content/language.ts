@@ -1,4 +1,4 @@
-import type { ChoiceQuestion, Skill, TransferLevel } from "../lib/types";
+import type { ChoiceQuestion, ErrorTag, Skill, TransferLevel } from "../lib/types";
 import { createContentAudit } from "./audit";
 
 type LanguageDepthSeed = Pick<ChoiceQuestion, "prompt" | "instruction" | "options" | "correctAnswer" | "explanation" | "template"> & Partial<ChoiceQuestion>;
@@ -895,18 +895,28 @@ function buildLanguageDepthSeeds(skillId: string): LanguageDepthSeed[] {
         en("“___ apples do we need for the pie?” “We need six apples.”", "How many", ["How many", "Where", "Whose"], "“Six apples” is a countable number, so ask How many.", "wh-question-word", 3)
       ];
     case "english-cloze-passage": {
-      const cloze = (passage: string, prompt: string, answer: string, options: string[], explanation: string, template: string, difficulty: 1 | 2 | 3 | 4 | 5 = 3): LanguageDepthSeed => ({
-        prompt,
-        instruction: "Read the passage and tap the word that best fits the blank.",
-        options,
-        correctAnswer: answer,
-        explanation,
-        template,
-        difficulty,
-        passage,
-        audioText: prompt,
-        audioLanguage: "en-US" as const
-      });
+      const cloze = (passage: string, prompt: string, answer: string, options: string[], explanation: string, template: string, difficulty: 1 | 2 | 3 | 4 | 5 = 3): LanguageDepthSeed => {
+        const tag: ErrorTag = template === "grammar-cloze"
+          ? (/past|present continuous|tense/i.test(explanation) ? "grammar-tense" : "grammar-form")
+          : template === "connector-cloze"
+            ? "connector-logic"
+            : "vocabulary-context";
+        const distractorTags: Record<string, ErrorTag> = {};
+        for (const option of options) if (option !== answer) distractorTags[option] = tag;
+        return {
+          prompt,
+          instruction: "Read the passage and tap the word that best fits the blank.",
+          options,
+          correctAnswer: answer,
+          explanation,
+          template,
+          difficulty,
+          passage,
+          distractorTags,
+          audioText: prompt,
+          audioLanguage: "en-US" as const
+        };
+      };
       return [
         cloze("Every Saturday, Ravi and his father go to the park. Yesterday, it rained heavily, so they ___ board games at home instead.", "Which word best completes the blank?", "played", ["played", "play", "playing"], "“Yesterday” is in the past, so use the past tense verb played.", "grammar-cloze", 3),
         cloze("Look at the stage! The pupils ___ a traditional dance for Concert Day right now.", "Which verb phrase best completes the blank?", "are performing", ["are performing", "performed", "performs"], "“Look at the stage!” and “right now” require present continuous: are performing.", "grammar-cloze", 3),

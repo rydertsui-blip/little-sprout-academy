@@ -1,6 +1,6 @@
 import { createContentAudit } from "./audit";
 import { SKILLS } from "./skills";
-import type { ChoiceQuestion, Subject, TransferLevel } from "../lib/types";
+import type { ChoiceQuestion, ErrorTag, Subject, TransferLevel } from "../lib/types";
 import { attachDiagnosticDistractor } from "../lib/distractorTags";
 
 interface FarTransferRow {
@@ -19,6 +19,7 @@ interface FarTransferRow {
   audioOnly?: boolean;
   optionImages?: Record<string, string>;
   image?: string;
+  distractorTags?: Record<string, ErrorTag>;
 }
 
 const FAR_TRANSFER_ROWS: FarTransferRow[] = [
@@ -542,6 +543,7 @@ const FAR_TRANSFER_ROWS: FarTransferRow[] = [
     explanation: "Last Friday is in the past so Ravi borrowed a book, and he turned the pages carefully so they would not tear.",
     template: "far-cloze-double",
     contextKey: "library-care-cloze",
+    distractorTags: { "lent, loudly": "grammar-tense", "borrows, careless": "grammar-tense" },
     passage: "Last Friday, Ravi (1) ___ a storybook from the school library. He turned the pages (2) ___ so that they would not tear.",
     audioText: "Which two words best complete the blanks in the passage?",
     audioLanguage: "en-US"
@@ -613,6 +615,7 @@ export function buildFarTransferQuestions(): ChoiceQuestion[] {
       displayCharacter: row.displayCharacter,
       optionImages: row.optionImages,
       image: row.image,
+      ...(row.distractorTags ? { distractorTags: row.distractorTags } : {}),
       passage: row.passage
     };
   });

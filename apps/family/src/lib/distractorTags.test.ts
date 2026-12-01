@@ -56,6 +56,17 @@ describe("distractor mistake tags", () => {
     expect(covered).toBe(applicable);
   });
 
+  it("tags every cloze distractor with a language reason", () => {
+    const cloze = QUESTIONS.filter((question) => question.kind === "choice" && question.skillId === "english-cloze-passage") as ChoiceQuestion[];
+    expect(cloze).toHaveLength(17);
+    for (const question of cloze) {
+      for (const option of question.options) {
+        if (option === question.correctAnswer) continue;
+        expect(question.distractorTags?.[option], `${question.id} ${option}`).toBeTruthy();
+      }
+    }
+  });
+
   it("keeps every authored tag valid across the whole question bank", () => {
     let tagged = 0;
     for (const question of QUESTIONS) {

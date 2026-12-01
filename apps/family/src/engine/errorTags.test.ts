@@ -72,6 +72,17 @@ describe("error tags", () => {
     expect(classifyError(question, "35")).toBe("regroup");
   });
 
+  it("names grammar, logic and vocabulary slips in cloze passages", () => {
+    const cloze = QUESTIONS.filter((item) => item.kind === "choice" && item.skillId === "english-cloze-passage") as ChoiceQuestion[];
+    const byAnswer = (answer: string) => cloze.find((item) => item.correctAnswer === answer)!;
+    expect(classifyError(byAnswer("played"), "play")).toBe("grammar-tense");
+    expect(classifyError(byAnswer("gives"), "give")).toBe("grammar-form");
+    expect(classifyError(byAnswer("so"), "but")).toBe("connector-logic");
+    expect(classifyError(byAnswer("hot"), "cold")).toBe("vocabulary-context");
+    expect(errorTagLine("grammar-tense", "zh")).toContain("时态");
+    expect(errorTagLine("connector-logic", "en")).toContain("contrast");
+  });
+
   it("catches tone confusion in pinyin", () => {
     const question = choice({
       prompt: "Which pinyin is correct for 妈?",

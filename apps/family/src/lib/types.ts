@@ -169,6 +169,10 @@ export type ErrorTag =
   | "keyword-miss"
   | "spelling"
   | "tone"
+  | "grammar-tense"
+  | "grammar-form"
+  | "connector-logic"
+  | "vocabulary-context"
   | "sound-confusion"
   | "guess";
 
