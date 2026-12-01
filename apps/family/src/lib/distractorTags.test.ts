@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "../content/catalog";
-import { borrowAcrossZero, classifyNumericMistake, inferDistractorTags, parseArithmeticPrompt, smallerFromLarger } from "./distractorTags";
+import { borrowAcrossZero, classifyNumericMistake, findSolvedSubtraction, inferDistractorTags, parseArithmeticPrompt, smallerFromLarger } from "./distractorTags";
 import type { ChoiceQuestion } from "./types";
 
 describe("distractor mistake tags", () => {
@@ -28,6 +28,29 @@ describe("distractor mistake tags", () => {
   it("only labels options that are actually present", () => {
     const tags = inferDistractorTags("52 - 27 = ?", "25", ["25", "35", "79"]);
     expect(tags).toEqual({ 35: "smaller-from-larger", 79: "operation-swap" });
+  });
+
+  it("finds only subtractions whose stated result is the answer", () => {
+    expect(findSolvedSubtraction("48 − 15 = 33 apples.", "33")).toEqual({ a: 48, b: 15, result: 33 });
+    expect(findSolvedSubtraction("45 − 18 = 27, then 27 + 12 = 39.", "39")).toBeNull();
+    expect(findSolvedSubtraction("6 + 6 − 1 = 11 runners.", "11")).toBeNull();
+  });
+
+  it("gives every borrow-subtraction question a named diagnostic option", () => {
+    let applicable = 0;
+    let covered = 0;
+    for (const question of QUESTIONS) {
+      if (question.kind !== "choice" || question.subject !== "math") continue;
+      const choice = question as ChoiceQuestion;
+      const solved = findSolvedSubtraction(`${choice.prompt}. ${choice.explanation}`, choice.correctAnswer);
+      if (!solved) continue;
+      const diagnostic = borrowAcrossZero(solved.a, solved.b) ?? smallerFromLarger(solved.a, solved.b);
+      if (diagnostic === null || diagnostic === solved.result) continue;
+      applicable += 1;
+      if (choice.options.includes(String(diagnostic))) covered += 1;
+    }
+    expect(applicable).toBeGreaterThan(5);
+    expect(covered).toBe(applicable);
   });
 
   it("keeps every authored tag valid across the whole question bank", () => {

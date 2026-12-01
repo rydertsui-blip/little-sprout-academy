@@ -1,6 +1,7 @@
 import { createContentAudit } from "./audit";
 import { SKILLS } from "./skills";
 import type { ChoiceQuestion, Subject, TransferLevel } from "../lib/types";
+import { attachDiagnosticDistractor } from "../lib/distractorTags";
 
 interface FarTransferRow {
   skillId: string;
@@ -587,6 +588,7 @@ export function buildFarTransferQuestions(): ChoiceQuestion[] {
   return FAR_TRANSFER_ROWS.map((row) => {
     const skill = SKILLS.find((item) => item.id === row.skillId);
     if (!skill) throw new Error(`Unknown far-transfer skill: ${row.skillId}`);
+    const { options, distractorTags } = attachDiagnosticDistractor(row.prompt, row.correctAnswer, row.explanation, row.options);
     return {
       id: `q-far-${skill.id}`,
       subject: subjectFor(skill.id),
@@ -594,8 +596,9 @@ export function buildFarTransferQuestions(): ChoiceQuestion[] {
       kind: "choice",
       prompt: row.prompt,
       instruction: row.instruction,
-      options: row.options,
+      options,
       correctAnswer: row.correctAnswer,
+      ...(Object.keys(distractorTags).length > 0 ? { distractorTags } : {}),
       explanation: row.explanation,
       difficulty: 5,
       template: row.template,

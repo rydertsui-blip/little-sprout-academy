@@ -1,6 +1,6 @@
 import type { ChoiceQuestion, Skill, TransferLevel } from "../lib/types";
 import { createContentAudit } from "./audit";
-import { borrowAcrossZero, inferDistractorTags, smallerFromLarger } from "../lib/distractorTags";
+import { attachDiagnosticDistractor, borrowAcrossZero, smallerFromLarger } from "../lib/distractorTags";
 
 interface MathDepthSeed {
   prompt: string;
@@ -22,8 +22,7 @@ function uniqueOptions(answer: string, distractors: string[]): string[] {
 
 function makeMathQuestion(skill: Skill, index: number, prompt: string, answer: string, distractors: string[], explanation: string, template: string, explicitDifficulty?: 1 | 2 | 3 | 4 | 5): ChoiceQuestion {
   const transferLevel: TransferLevel = /story|change|share|graph|daily|money/.test(template) ? "near-transfer" : "same-context";
-  const options = uniqueOptions(answer, distractors);
-  const distractorTags = inferDistractorTags(prompt, answer, options);
+  const { options, distractorTags } = attachDiagnosticDistractor(prompt, answer, explanation, uniqueOptions(answer, distractors));
   return {
     id: `q-${skill.id}-${index + 1}`,
     subject: "math",

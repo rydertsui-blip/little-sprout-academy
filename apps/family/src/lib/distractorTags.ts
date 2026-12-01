@@ -17,6 +17,34 @@ export function parseArithmeticPrompt(prompt: string): ArithmeticExpression | nu
   return { a, b, op: match[2] === "+" ? "+" : "-" };
 }
 
+export interface SolvedSubtraction {
+  a: number;
+  b: number;
+  result: number;
+}
+
+/** Finds a written subtraction whose stated result really is the question's answer. */
+export function findSolvedSubtraction(text: string, answer: string): SolvedSubtraction | null {
+  if (!/^\d+$/.test(answer.trim())) return null;
+  const target = Number(answer);
+  const pattern = /(\d+)\s*[−\-–]\s*(\d+)\s*=\s*(\d+)/g;
+  let best: SolvedSubtraction | null = null;
+  for (const match of text.matchAll(pattern)) {
+    const prefix = text.slice(0, match.index ?? 0).trimEnd();
+    // Do not read the tail of "6 + 6 - 1 = 11" as "6 - 1 = 11".
+    if (/[+\-−–×÷]\s*$/.test(prefix) || /\d\s*$/.test(prefix)) continue;
+    const a = Number(match[1]);
+    const b = Number(match[2]);
+    const result = Number(match[3]);
+    if (result !== target || b > a) continue;
+    const candidate = { a, b, result };
+    const diagnostic = borrowAcrossZero(a, b) ?? smallerFromLarger(a, b);
+    if (diagnostic !== null && diagnostic !== result) return candidate;
+    best ??= candidate;
+  }
+  return best;
+}
+
 export function parseNumericOption(value: string): number | null {
   const trimmed = value.trim();
   if (!/^-?\d+(?:\.\d+)?$/.test(trimmed)) return null;
@@ -116,6 +144,38 @@ export function classifyNumericMistake(prompt: string, correct: number, chosen: 
     if (diff !== 0 && (diff % 10 === 0 || diff % 100 === 0)) return "place-value";
   }
   return null;
+}
+
+export interface TaggedOptions {
+  options: string[];
+  distractorTags: Record<string, ErrorTag>;
+}
+
+/**
+ * Keeps a named borrow mistake in the choices. If the question already has it,
+ * nothing changes; otherwise the last wrong option is replaced.
+ */
+export function attachDiagnosticDistractor(prompt: string, answer: string, explanation: string, options: string[]): TaggedOptions {
+  const solved = findSolvedSubtraction(`${prompt}. ${explanation}`, answer);
+  let next = options;
+  let injected: { value: number; tag: ErrorTag } | null = null;
+  if (solved) {
+    const baz = borrowAcrossZero(solved.a, solved.b);
+    const sfl = smallerFromLarger(solved.a, solved.b);
+    const value = baz ?? sfl;
+    const tag: ErrorTag | null = baz !== null ? "borrow-across-zero" : sfl !== null ? "smaller-from-larger" : null;
+    if (value !== null && tag && value !== solved.result && !options.includes(String(value))) {
+      const wrongIndex = options.map((option, index) => (option === answer ? -1 : index)).filter((index) => index >= 0).at(-1);
+      if (wrongIndex !== undefined) {
+        next = options.slice();
+        next[wrongIndex] = String(value);
+        injected = { value, tag };
+      }
+    }
+  }
+  const distractorTags = inferDistractorTags(prompt, answer, next);
+  if (injected) distractorTags[String(injected.value)] = injected.tag;
+  return { options: next, distractorTags };
 }
 
 /** Builds an authored mistake-tag map for a choice question's wrong options. */
