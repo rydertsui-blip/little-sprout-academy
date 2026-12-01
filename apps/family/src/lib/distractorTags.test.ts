@@ -48,6 +48,9 @@ describe("distractor mistake tags", () => {
       if (diagnostic === null || diagnostic === solved.result) continue;
       applicable += 1;
       if (choice.options.includes(String(diagnostic))) covered += 1;
+      expect(choice.distractorTags?.[String(diagnostic)]).toBe(
+        borrowAcrossZero(solved.a, solved.b) !== null ? "borrow-across-zero" : "smaller-from-larger"
+      );
     }
     expect(applicable).toBeGreaterThan(5);
     expect(covered).toBe(applicable);

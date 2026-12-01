@@ -164,13 +164,15 @@ export function attachDiagnosticDistractor(prompt: string, answer: string, expla
     const sfl = smallerFromLarger(solved.a, solved.b);
     const value = baz ?? sfl;
     const tag: ErrorTag | null = baz !== null ? "borrow-across-zero" : sfl !== null ? "smaller-from-larger" : null;
-    if (value !== null && tag && value !== solved.result && !options.includes(String(value))) {
-      const wrongIndex = options.map((option, index) => (option === answer ? -1 : index)).filter((index) => index >= 0).at(-1);
-      if (wrongIndex !== undefined) {
-        next = options.slice();
-        next[wrongIndex] = String(value);
-        injected = { value, tag };
+    if (value !== null && tag && value !== solved.result) {
+      if (!options.includes(String(value))) {
+        const wrongIndex = options.map((option, index) => (option === answer ? -1 : index)).filter((index) => index >= 0).at(-1);
+        if (wrongIndex !== undefined) {
+          next = options.slice();
+          next[wrongIndex] = String(value);
+        }
       }
+      injected = { value, tag };
     }
   }
   const distractorTags = inferDistractorTags(prompt, answer, next);
