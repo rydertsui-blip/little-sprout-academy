@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "./catalog";
+import { subjectLocale } from "./copy";
 import { hintForQuestion } from "./hints";
 
 describe("question-level hints", () => {
@@ -24,8 +25,24 @@ describe("question-level hints", () => {
   it("points reading questions at the person or thing being asked about", () => {
     const colour = QUESTIONS.find((q) => q.prompt === "What colour is the ball?");
     const cat = QUESTIONS.find((q) => q.prompt === "Where is the cat?");
-    expect(colour && hintForQuestion(colour, "en")).toContain("the ball");
-    expect(cat && hintForQuestion(cat, "en")).toContain("the cat");
+    expect(colour && hintForQuestion(colour, "en")).toContain("ball");
+    expect(colour && hintForQuestion(colour, "en")).not.toContain("red");
+    expect(cat && hintForQuestion(cat, "en")).toMatch(/the cat/i);
+  });
+
+  it("never puts the answer itself into a reading hint", () => {
+    const leaks = QUESTIONS.filter((q) => {
+      if (q.kind !== "choice" || !q.evidence) return false;
+      const hint = hintForQuestion(q, subjectLocale(q.subject)).toLowerCase();
+      return hint.includes(q.correctAnswer.toLowerCase());
+    });
+    expect(leaks.map((q) => q.id)).toEqual([]);
+  });
+
+  it("does not paste a whole multi-sentence passage as the hint", () => {
+    const question = QUESTIONS.find((q) => q.id === "q-english-reading-13");
+    expect(question && hintForQuestion(question, "en")).not.toContain("It is cold and windy");
+    expect(question && hintForQuestion(question, "en")).toContain("look for the reason");
   });
 
   it("names the actual choices when a listening question asks which word was heard", () => {

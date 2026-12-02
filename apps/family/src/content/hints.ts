@@ -1,5 +1,6 @@
 import type { Locale } from "./copy";
 import type { Question } from "../lib/types";
+import { redactAnswer } from "../lib/readingEvidence";
 
 const SKILL_HINTS: Record<string, string> = {
   "k2-math-count-20": "点一左边的【圆点/数字规律教具】，用手指每点一个数一个数。",
@@ -764,8 +765,21 @@ export function hintForQuestion(question: Question, locale: Locale = "zh"): stri
   const map = locale === "en" ? { ...SKILL_HINTS, ...SKILL_HINTS_EN } : SKILL_HINTS;
   const skillHint = map[question.skillId];
   const specific = questionSpecificHint(question, locale);
-  if (specific) return specific;
-  return skillHint ?? (locale === "en" ? FALLBACK_HINT_EN : FALLBACK_HINT);
+  const base = specific ?? skillHint ?? (locale === "en" ? FALLBACK_HINT_EN : FALLBACK_HINT);
+  return withEvidence(question, locale, base);
+}
+
+function withEvidence(question: Question, locale: Locale, hint: string): string {
+  if (!question.evidence) return hint;
+  const answer = question.kind === "choice" ? question.correctAnswer : "";
+  // Only a single-sentence quote is a real "source sentence"; repeating a whole
+  // passage adds no location clue, so keep the skill hint instead.
+  const sentenceCount = question.evidence.match(/[.!?。！？]/g)?.length ?? 0;
+  if (sentenceCount > 1) return hint;
+  const evidence = `${locale === "en" ? "Read this sentence again: " : "再读这一句："}${redactAnswer(question.evidence, answer)}`;
+  const combined = `${hint} ${evidence}`;
+  if (combined.length <= 120) return combined;
+  return evidence.length <= 110 ? evidence : hint;
 }
 
 export function teachForQuestion(question: Question, locale: Locale = "zh"): SkillTeach | null {

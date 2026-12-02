@@ -1,5 +1,6 @@
 import type { ChoiceQuestion, ErrorTag, Skill, TransferLevel } from "../lib/types";
 import { createContentAudit } from "./audit";
+import { readingEvidence } from "../lib/readingEvidence";
 
 type LanguageDepthSeed = Pick<ChoiceQuestion, "prompt" | "instruction" | "options" | "correctAnswer" | "explanation" | "template"> & Partial<ChoiceQuestion>;
 
@@ -64,6 +65,7 @@ function makeLanguageQuestion(
     reviewStatus: "verified",
     audit: createContentAudit(skill),
     ...input,
+    evidence: input.evidence ?? (input.passage && !input.audioOnly && /reading|comprehension|inference|cloze/.test(skill.id) ? readingEvidence(input.passage, input.correctAnswer) : undefined),
     audioLanguage: input.audioLanguage ?? (skill.subject === "mandarin" ? "zh-CN" : "en-US"),
     options: orderedOptions(input.correctAnswer, input.options),
     transferLevel: input.transferLevel ?? transferLevel,

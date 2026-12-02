@@ -8,9 +8,9 @@ export const CONTENT_PACK: {
   requiredReviewRoles: string[];
 } = {
   id: "sg-primary-p1-p2",
-  version: "pilot-28",
+  version: "pilot-29",
   schemaVersion: 4,
-  publishedAt: "2026-12-01",
+  publishedAt: "2026-12-03",
   releaseStatus: "pilot",
   humanReviewStatus: "pending",
   requiredReviewRoles: [

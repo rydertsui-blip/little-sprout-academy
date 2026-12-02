@@ -2,6 +2,7 @@ import { createContentAudit } from "./audit";
 import { SKILLS } from "./skills";
 import type { ChoiceQuestion, ErrorTag, Subject, TransferLevel } from "../lib/types";
 import { attachDiagnosticDistractor } from "../lib/distractorTags";
+import { readingEvidence } from "../lib/readingEvidence";
 
 interface FarTransferRow {
   skillId: string;
@@ -591,6 +592,7 @@ export function buildFarTransferQuestions(): ChoiceQuestion[] {
     const skill = SKILLS.find((item) => item.id === row.skillId);
     if (!skill) throw new Error(`Unknown far-transfer skill: ${row.skillId}`);
     const { options, distractorTags } = attachDiagnosticDistractor(row.prompt, row.correctAnswer, row.explanation, row.options);
+    const evidence = row.passage && !row.audioOnly && /reading|comprehension|inference|cloze/.test(row.skillId) ? readingEvidence(row.passage, row.correctAnswer) : undefined;
     return {
       id: `q-far-${skill.id}`,
       subject: subjectFor(skill.id),
@@ -615,6 +617,7 @@ export function buildFarTransferQuestions(): ChoiceQuestion[] {
       displayCharacter: row.displayCharacter,
       optionImages: row.optionImages,
       image: row.image,
+      evidence,
       ...(row.distractorTags ? { distractorTags: row.distractorTags } : {}),
       passage: row.passage
     };

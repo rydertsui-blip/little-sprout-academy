@@ -48,6 +48,8 @@ interface QuestionBase {
   displayCharacter?: string;
   image?: string;
   passage?: string;
+  /** Short sentence from the passage that supports the answer. */
+  evidence?: string;
   audioOnly?: boolean;
   optionImages?: Record<string, string>;
 }

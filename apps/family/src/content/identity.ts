@@ -47,7 +47,8 @@ export function canonicalContentPayload(): string {
       audioLanguage: question.audioLanguage ?? null,
       displayCharacter: question.displayCharacter ?? null,
       image: question.image ?? null,
-      passage: question.passage ?? null
+      passage: question.passage ?? null,
+      evidence: question.evidence ?? null
     }));
   const officialSources = [...OFFICIAL_SOURCES]
     .sort((a, b) => a.id.localeCompare(b.id))
